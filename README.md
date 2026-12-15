@@ -43,6 +43,16 @@ https://www.youtube.com/watch?v=y3OAwLhnLjM
 **Step C. Open it**
 Tap the SwitchFlix icon on the home screen. The forwarder starts the app from the folder you made in step B.
 
+**Or build a standalone NSP with [NX Porting Kit](https://github.com/zhtipu/nx-porting-kit)**
+
+NX Porting Kit (Windows) builds a standalone SwitchFlix NSP from the latest release, with its own icon on the home screen.
+No forwarder and no separate .nro needed: open the app's **Apps** tab, click **SwitchFlix** and press **Build NSP**
+(you need your own `prod.keys`), then install the NSP like any other.
+
+On first start the NSP copies the app to `/switch/SwitchFlix/` on the SD card (or updates an older copy there) and runs it from
+there, so updates from the About tab and your settings and servers keep working as usual. If you already installed
+the forwarder, you can delete it: both start the same copy on the SD card.
+
 ## Add your servers
 
 https://www.youtube.com/watch?v=7CaLQLsBDVk
