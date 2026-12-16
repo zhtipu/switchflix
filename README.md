@@ -1,163 +1,189 @@
-# SwitchFlix
+<div align="center">
+<img width="480" height="240" alt="header" src="https://github.com/user-attachments/assets/21d5a8af-10b7-4be3-97bf-186759f26a1b" />
 
-<img width="2880" height="1440" alt="banner" src="https://github.com/user-attachments/assets/b5773753-b17f-49bb-bcc7-106356833cc3" />
+  <p><strong>A cinema-grade media &amp; music player for Nintendo Switch</strong></p>
 
+  <p>
+    <img src="https://img.shields.io/badge/Platform-Nintendo%20Switch-E50914?style=flat-square&logo=nintendoswitch&logoColor=white" alt="Nintendo Switch">
+    <img src="https://img.shields.io/badge/Version-v1.3.0-18181B?style=flat-square" alt="Version">
+    <img src="https://img.shields.io/badge/License-Apache--2.0-2563EB?style=flat-square" alt="License">
+    <a href="https://github.com/zhtipu/switchflix/releases/latest"><img src="https://img.shields.io/badge/Release-Download-10B981?style=flat-square" alt="Latest Release"></a>
+    <a href="https://github.com/zhtipu/switchflix/issues"><img src="https://img.shields.io/badge/Issues-Report%20Bug-F59E0B?style=flat-square" alt="Issues"></a>
+  </p>
 
-Watch movies, series and music from your own media servers on your Nintendo Switch.
-SwitchFlix is made for home and ISP media servers: Emby, folder-index file servers and Flix-style movie sites,
-plus the storage on your Switch itself.
-<br clear="left">
+  <p>
+    <a href="#features">Features</a> •
+    <a href="#installation">Installation</a> •
+    <a href="#adding-servers">Adding Servers</a> •
+    <a href="#controls">Controls</a> •
+    <a href="#subtitles">Subtitles</a> •
+    <a href="#troubleshooting">Troubleshooting</a>
+  </p>
+</div>
+
+---
+
+**SwitchFlix** is a Nintendo Switch homebrew media player for streaming movies, TV series, and music from your own servers and local storage. Built on Borealis and mpv, it combines a dark TV-first interface with fast controller navigation, unified search, resume tracking, and background audio playback.
+
+---
 
 ## Features
 
-- **Home** with rows from all your servers, and **Continue Watching** that survives restarts
-- **Emby**: home rows, libraries, genres, search, audio language choice, quality (resolution) choice
-- **Flix-style movie sites**: posters, details, seasons and episodes, search, resolution choice
-- **File servers** (h5ai, Apache, nginx, WebDAV, FTP): browse folders and play files
-- **Local and USB storage**: browse, play, rename, copy, move and delete files
-- **Music player** with cover art and background playback
-- **Subtitles**: from files next to the video, or found online (SubDL, OpenSubtitles). Subtitles you download are kept and reused
-- **Resume Watching** on every title, with progress shown on posters
-- **Player**: volume on ZL / ZR, hold + to reset volume, stereo audio by default, 30 or 60 fps limit
-- **Power saver**: the screen drops to a low frame rate when nothing moves, so the console stays cooler
-- Updates itself from the About tab
+- ![UI](https://img.shields.io/badge/Interface-Dark%20TV%20UI-E50914?style=flat-square) Collapsible navigation rail, full-bleed hero showcase, focus-zoom poster cards, smooth animations, and custom UI sound effects.
+- ![Home](https://img.shields.io/badge/Catalog-Home%20%26%20My%20List-7C3AED?style=flat-square) Unified Home across all connected servers, persistent **Continue Watching** with progress bars, and personal **My List** bookmarking.
+- ![Details](https://img.shields.io/badge/Metadata-Cast%20%26%20Episodes-2563EB?style=flat-square) Rich title screens with backdrops, ratings, runtime, genres, cast portraits, scene stills, inline season chips, and episode thumbnails.
+- ![Sources](https://img.shields.io/badge/Sources-Multi--Protocol-0EA5E9?style=flat-square) Supports **Emby**, **Movie Hubs &amp; Flix portals** (profile-driven), **HTTP/HTTPS directory indexes** (h5ai, Apache, nginx), **WebDAV**, **FTP/SFTP**, and **Local/USB Storage** with file management.
+- ![Music](https://img.shields.io/badge/Music-Background%20Play-EC4899?style=flat-square) Built-in music player with cover art, playlists, background playback while browsing, and a floating mini-player pill.
+- ![Subtitles](https://img.shields.io/badge/Subtitles-Online%20%26%20Local-10B981?style=flat-square) Embedded, sidecar, server, and automatic online subtitle downloads (**SubDL** &amp; **OpenSubtitles**) with local caching.
+- ![Switch](https://img.shields.io/badge/Switch-Optimized-F59E0B?style=flat-square) Hardware decoding, stereo audio default, 30/60 FPS cap, idle power-saver mode, scheduled cover-art cache cleanup, and in-app updates from the **About** tab.
 
-## Install
+---
+<img width="1280" height="720" alt="image" src="https://github.com/user-attachments/assets/c1b8497f-a0dd-4906-963b-adc513032bbb" />
+<img width="1280" height="720" alt="image" src="https://github.com/user-attachments/assets/9cf5da72-3eb8-48c1-b38f-56bd078fe2bf" />
+<img width="1280" height="720" alt="image" src="https://github.com/user-attachments/assets/0c76001c-9953-4073-ba3e-f906d80dad02" />
+<img width="1280" height="720" alt="image" src="https://github.com/user-attachments/assets/048705b3-49b6-4229-aeb6-5ffb5c872e4d" />
 
-https://www.youtube.com/watch?v=y3OAwLhnLjM
+---
 
-**Step A. Install the forwarder (once)**
+## Installation
 
-1. Put the .nsp file on the SD card, or on a USB stick.
-2. On the Switch, open your install tool (for example DBI or Tinfoil).
-3. Choose the .nsp file and press Install.
-4. When it finishes, a SwitchFlix icon appears on the Switch's home screen. You can delete the .nsp file now.
+### Homebrew `.nro` (Recommended)
+1. Download `SwitchFlix.nro` from the [Releases](https://github.com/zhtipu/switchflix/releases/latest) page.
+2. Copy it to `/switch/SwitchFlix/SwitchFlix.nro` on your SD card.
+3. Launch from the Homebrew Menu using **Title Takeover** (hold **R** while launching any game) so the app has full memory. Do not launch from the Album applet.
 
-**Step B. Put the app file on the SD card**
+### Standalone Home Screen NSP
+You can package SwitchFlix as a home-screen NSP using [NX Porting Kit](https://github.com/zhtipu/nx-porting-kit) on Windows:
+1. Open NX Porting Kit → **Apps** → **SwitchFlix** → **Build NSP** (requires your own `prod.keys`).
+2. Install the resulting NSP on your Switch. On first launch it copies/updates `/switch/SwitchFlix/SwitchFlix.nro` so in-app updates, settings, and servers continue working as usual.
 
-1. Turn the Switch off and put the SD card in a computer.
-2. Open the folder switch, then make a new folder inside it called SwitchFlix.
-3. Put SwitchFlix.nro in that folder.
-4. Put the SD card back in the Switch.
+---
 
-**Step C. Open it**
-Tap the SwitchFlix icon on the home screen. The forwarder starts the app from the folder you made in step B.
+## Adding Servers
 
-**Or build a standalone NSP with [NX Porting Kit](https://github.com/zhtipu/nx-porting-kit)**
+### Server File Import (`.json`)
+Drop any SwitchFlix server file (`.json`) into:
 
-NX Porting Kit (Windows) builds a standalone SwitchFlix NSP from the latest release, with its own icon on the home screen.
-No forwarder and no separate .nro needed: open the app's **Apps** tab, click **SwitchFlix** and press **Build NSP**
-(you need your own `prod.keys`), then install the NSP like any other.
-
-On first start the NSP copies the app to `/switch/SwitchFlix/` on the SD card (or updates an older copy there) and runs it from
-there, so updates from the About tab and your settings and servers keep working as usual. If you already installed
-the forwarder, you can delete it: both start the same copy on the SD card.
-
-## Add your servers
-
-https://www.youtube.com/watch?v=7CaLQLsBDVk
-
-1. Download [**SwitchFlix-Server-Tool.zip**](https://github.com/zhtipu/SwitchFlix-Server-Tool/releases) from the GitHub release.
-2. Right-click it and choose **Extract All**, and put the folder anywhere (for example, your Desktop).
-3. Open the folder and double-click **SwitchFlix-Server-Tool.exe**.
-4. If Windows warns about an unknown program, click **More info**, then **Run anyway**.
-
-Keep the exe next to the `_internal` folder. It won't work without it.
-
-## Add a server
-1. Type the server address in the box on the left. Use the web address your provider gave you, for example `http://movies.example.com`.
-2. Only if the server asks for a user name and password, type them in. Otherwise leave those boxes empty.
-3. Press **Analyze** and wait a few seconds.
-4. Read the result on the right:
-   - **Ready for SwitchFlix** means a video really opened. You can go on.
-   - **Not usable yet** means the tool could not reach a video. Go to "If it says not ready" below.
-5. Type a name you like in **Server name in the app**.
-6. Press **Save server file** and save `.json` file and Put it here:
-```
+```text
 /switch/SwitchFlix/servers/
 ```
 
-## Alternatively,
+Launch SwitchFlix (or open **Settings → Sources → Load servers from SD card**). Servers and any embedded site profiles are imported automatically and added to the sidebar. Imported files are renamed to `.json.done`.
 
-8. Put your Switch's SD card in the computer. Press **Write to SD card** and choose the SD card itself (the drive, not a folder).
-9. Put the card back in the Switch and open SwitchFlix. The server appears on the left side.
+### Manual Configuration
+Go to **Settings → Sources → Add a source** and enter your server details:
 
+| Source Type | URL Scheme | Notes |
+| --- | --- | --- |
+| **Emby** | `emby://host:8096/` · `embys://host:443/` | Username &amp; password optional depending on server |
+| **Movie Hub** | `hub://host/` · `hubs://host/` | Uses built-in or `/switch/SwitchFlix/profiles/` JSON profiles |
+| **Flix Site** | `flix://host:80/` | Movies &amp; TV series portals |
+| **File Index** | `http://host/path/` · `https://host/path/` | Apache, nginx, h5ai folder listings |
+| **WebDAV** | `webdav://` · `webdavs://` | Supports Basic Auth |
+| **FTP / SFTP** | `ftp://` · `sftp://` | Credentials handled automatically |
 
-Start SwitchFlix. The servers appear in the sidebar. Each file is read once, then renamed to `.json.done`.
+Select any saved server in **Settings → Sources** to edit or remove it.
 
-**By hand.** Go to **Settings**, then add a source:
-
-| Type | Address | Notes |
-|---|---|---|
-| Emby | `emby://host:8096/` or `embys://host:443/` | user and password if the server needs them |
-| File index | `http(s)://host/path/` | any folder listing |
-| Flix site | `flix://host:80/` | movies and TV series |
-| WebDAV / FTP / SFTP | `webdav(s)://`, `ftp://`, `sftp://` | |
+---
 
 ## Controls
 
-| Button | Does |
-|---|---|
-| A / B | select / back |
-| X | **Filters** (libraries, genres, sorting) |
-| Y | edit a source, or pause background music |
-| + | search |
-| ZL / ZR | volume down / up in the player |
-| hold + | reset volume (in the player) |
+<details open>
+<summary><strong>Browsing &amp; Navigation</strong></summary>
+
+| Button | Action |
+| --- | --- |
+| **A** | Select / Open title |
+| **B** | Go back / Focus sidebar rail |
+| **D-Pad / Left Stick** | Navigate rows, cards, and menus |
+| **+** | Open Search from anywhere |
+| **-** | Refresh current catalog |
+| **X** | Filters &amp; Sort (in Browse) |
+| **L / R** | Switch Settings tabs |
+| **ZL / ZR** | Jump to Music |
+
+</details>
+
+<details>
+<summary><strong>Video Player</strong></summary>
+
+| Button | Action |
+| --- | --- |
+| **A** | Play / Pause |
+| **B** | Exit player |
+| **Left / Right** | Seek backward / forward |
+| **L / R** | Previous / Next episode |
+| **X** | Toggle playback controls (OSD) |
+| **Y** | Audio tracks, Subtitles &amp; Quality |
+| **ZL / ZR** | Volume down / up (hold **+** to reset) |
+| **Hold ZR** | 2× fast-forward |
+
+</details>
+
+<details>
+<summary><strong>Music Player &amp; Background Pill</strong></summary>
+
+| Button | Action |
+| --- | --- |
+| **A** | Play selected track |
+| **L / R** | Previous / Next track |
+| **ZL / ZR** | Seek -10s / +10s |
+| **Y** | Play / Pause (works anywhere while BG Play is active) |
+| **Hold Y** | Collapse / Expand floating music pill |
+| **X** | Add to playlist (in Player) / Return to Player (while browsing) |
+| **Hold X** | Stop background music and dismiss pill |
+| **+** | Show Music Player controls |
+
+</details>
+
+<details>
+<summary><strong>Local Storage (SD Card &amp; USB)</strong></summary>
+
+| Button | Action |
+| --- | --- |
+| **A** | Open folder / Play file |
+| **B** | Up one folder / Back |
+| **X** | File actions (Rename, Copy, Move, Delete, Paste) |
+| **+** | Search current directory |
+
+</details>
+
+---
 
 ## Subtitles
 
-- **Automatic download** can be switched off in Settings. Your language is English by default.
-- To use online services, save your key as a plain text file, the key and nothing else:
-  - `/switch/SwitchFlix/api/subdl.txt`
-  - OpenSubtitles needs its own files, see the examples in the release.
-- Your own subtitle file can be picked from the player menu. Downloaded subtitles are cached in `/switch/SwitchFlix/subtitles` and can be cleared in Settings.
+- Automatic online subtitle downloads default to **English** and can be configured in **Settings → Subtitles**.
+- To enable online providers, place your plain-text API key in:
+  - `/switch/SwitchFlix/api/subdl.txt` (SubDL)
+  - OpenSubtitles key files (see examples in the release archive)
+- Local subtitle files can be loaded anytime via the in-player **Y** menu.
 
-## Folders on the SD card
+## SD Card Layout
 
-| Folder | What is in it |
-|---|---|
-| `/switch/SwitchFlix/servers/` | server files to import |
-| `/switch/SwitchFlix/api/` | subtitle API keys (text files) |
-| `/switch/SwitchFlix/subtitles/` | downloaded subtitles |
-| `/switch/SwitchFlix/Music/` | default music folder |
-| `/switch/SwitchFlix/switchflix.log` | log of the last run (the run before is `switchflix.prev.log`) |
+| Path | Description |
+| --- | --- |
+| `/switch/SwitchFlix/SwitchFlix.nro` | Application binary |
+| `/switch/SwitchFlix/servers/` | `.json` server files for auto-import |
+| `/switch/SwitchFlix/profiles/` | Custom site profile overrides |
+| `/switch/SwitchFlix/api/` | Subtitle provider API keys |
+| `/switch/SwitchFlix/subtitles/` | Cached subtitle files |
+| `/switch/SwitchFlix/Music/` | Default music folder |
+| `/switch/SwitchFlix/switchflix.log` | Latest log (`switchflix.prev.log` for previous run) |
 
-## Server Compatibility:
+---
 
-- **Emby servers (emby://, embys://):** Home rows, libraries, genres, search, playback with a resolution choice, audio language pick. A passwordless account signs in by itself. Jellyfin looks the same but is untested, so it may only partly work.
-- **Ovoo movie portals (flix://, for example PlayTimeBD):** lists, genre/country/language/rating filters, detail pages, seasons and episodes, search. Streams are HLS, with subtitles from the site when it lists any. The site must answer on plain http. You can edit the site's settings in a profile file on the SD card.
-- **Movie hub portals (hub://, hubs://, for example flixhub):** lists, genre and sort, detail, series with episodes, search. Video is a plain file, over http or https. For https the app uses its local helper. Today the page markers for this kind are built into the app and fit flixhub. Making them profile-driven is the work in progress.
-- **Directory indexes (http://, https://):** Apache, nginx, h5ai. You can browse folders and play files, and the app builds a search index of them.
-- **WebDAV (webdav://, webdavs://).**
-- **FTP and SFTP (ftp://, sftp://):** the app can open them, but the tool doesn't check them.
-- **Local and USB storage,** including rename, copy, move and delete, and music folders.
+## Troubleshooting
 
-## What the Server Tool recognises and tests
+- **App closes or runs out of memory:** Launch via **Title Takeover** (hold **R** on a game), not the Album applet.
+- **No audio during playback:** Press **Y** in the player to check the audio track, and keep **Settings → Playback → Audio output** set to **Stereo (recommended)**.
+- **Stale cover art or large cache:** Clear caches or configure automatic cleanup under **Settings → App &amp; Data → Cover Art &amp; Media Cache**.
+- **Server stopped loading:** Verify the server in **Settings → Sources** or import an updated `.json` server file.
+- **Bug reports:** Open an issue on [GitHub Issues](https://github.com/zhtipu/switchflix/issues) and attach `switchflix.log`, `switchflix.prev.log`, and the latest crash report from `/atmosphere/crash_reports/` if available.
 
-https://www.youtube.com/watch?v=7vKUzSv2Cm4
+---
 
-Emby API server, Ovoo movie portal, movie hub portal, WebDAV, directory index.
-A server counts as ready only when a video opens.
-Anything else goes to the problem report.
+## Credits &amp; License
 
-## What does not work
+Based on [Switchfin](https://github.com/dragonflylee/switchfin) by dragonflylee. Licensed under the [Apache-2.0](LICENSE) license.
 
-Sites that need a login, build their pages only with scripts, or hide the video: the tool and the app can't read them.
-HLS streams over https: the player has no TLS support. Direct video files over https only work for hub sites, through the helper.
-Plex, Xtream or IPTV portals, Kodi, Stremio: not supported.
-
-
-## Problems?
-
-- **The app closes by itself:** reopen it with title takeover. Send `switchflix.log` and `switchflix.prev.log` with your report. If the console shows a crash report, send the newest file from `/atmosphere/crash_reports/`.
-- **A server stops working:** the site may have changed. Ask whoever gave you the server file for a new one.
-- **No sound on a video:** open the player menu, pick the audio track, and keep the output on stereo.
-
-Please open an [issue](https://github.com/zhtipu/switchflix/issues) with the logs.
-
-## Credits and license
-
-Based on [Switchfin](https://github.com/dragonflylee/switchfin) by dragonflylee. Licensed under Apache-2.0, see `LICENSE`.
-
-SwitchFlix is a player for servers you have legal access to. It does not provide any content.
+> SwitchFlix is a media player for servers and storage that you own or have legal access to. It does not host or provide any content.
