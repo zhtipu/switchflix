@@ -53,9 +53,12 @@
 3. Launch from the Homebrew Menu using **Title Takeover** (hold **R** while launching any game) so the app has full memory. Do not launch from the Album applet.
 
 ### Standalone Home Screen NSP
-You can package SwitchFlix as a home-screen NSP using [NX Porting Kit](https://github.com/zhtipu/nx-porting-kit) on Windows:
-1. Open NX Porting Kit → **Apps** → **SwitchFlix** → **Build NSP** (requires your own `prod.keys`).
-2. Install the resulting NSP on your Switch. On first launch it copies/updates `/switch/SwitchFlix/SwitchFlix.nro` so in-app updates, settings, and servers continue working as usual.
+1. Download `SwitchFlix.nsp` from the [Releases](https://github.com/zhtipu/switchflix/releases/latest) page.
+2. Install it on your Switch with your usual NSP installer, then open SwitchFlix from the HOME Menu.
+
+The app is inside the NSP. On first launch it copies/updates `/switch/SwitchFlix/SwitchFlix.nro`, so in-app updates, settings, and servers are shared with the `.nro` version.
+
+Prefer to build it yourself? Use [NX Porting Kit](https://github.com/zhtipu/nx-porting-kit) on Windows: **Apps** → **SwitchFlix** → **Build NSP** (requires your own `prod.keys`).
 
 ---
 
