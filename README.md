@@ -100,7 +100,6 @@ Select any saved server in **Settings → Sources** to edit or remove it.
 | **-** | Refresh current catalog |
 | **X** | Filters &amp; Sort (in Browse) |
 | **L / R** | Switch Settings tabs |
-| **ZL / ZR** | Jump to Music |
 
 </details>
 
