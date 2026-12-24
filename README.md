@@ -5,7 +5,7 @@
 
   <p>
     <img src="https://img.shields.io/badge/Platform-Nintendo%20Switch-E50914?style=flat-square&logo=nintendoswitch&logoColor=white" alt="Nintendo Switch">
-    <img src="https://img.shields.io/badge/Version-v1.3.0-18181B?style=flat-square" alt="Version">
+    <img src="https://img.shields.io/badge/Version-v1.4.6-18181B?style=flat-square" alt="Version">
     <img src="https://img.shields.io/badge/License-Apache--2.0-2563EB?style=flat-square" alt="License">
     <a href="https://github.com/zhtipu/switchflix/releases/latest"><img src="https://img.shields.io/badge/Release-Download-10B981?style=flat-square" alt="Latest Release"></a>
     <a href="https://github.com/zhtipu/switchflix/issues"><img src="https://img.shields.io/badge/Issues-Report%20Bug-F59E0B?style=flat-square" alt="Issues"></a>
@@ -111,12 +111,16 @@ Select any saved server in **Settings → Sources** to edit or remove it.
 | --- | --- |
 | **A** | Play / Pause |
 | **B** | Exit player |
-| **Left / Right** | Seek backward / forward |
-| **L / R** | Previous / Next episode |
-| **X** | Toggle playback controls (OSD) |
-| **Y** | Audio tracks, Subtitles &amp; Quality |
-| **ZL / ZR** | Volume down / up (hold **+** to reset) |
-| **Hold ZR** | 2× fast-forward |
+| **L / R** | Seek backward / forward (hold to go faster) |
+| **ZL / ZR** | Volume down / up |
+| **Hold -** | Reset volume to 100 |
+| **X** | Player settings |
+| **Y** | Show / Hide playback controls |
+| **D-Pad** | Move across the playback controls |
+| **Press Left Stick** | Playback speed |
+| **Touch and hold the screen** | 2x speed while held |
+| **+** | Play the next episode (while the Next Episode card shows) |
+| **-** | Hide the Next Episode card |
 
 </details>
 
@@ -156,7 +160,7 @@ Select any saved server in **Settings → Sources** to edit or remove it.
 - To enable online providers, place your plain-text API key in:
   - `/switch/SwitchFlix/api/subdl.txt` (SubDL)
   - OpenSubtitles key files (see examples in the release archive)
-- Local subtitle files can be loaded anytime via the in-player **Y** menu.
+- Local subtitle files can be loaded anytime via the in-player **X** menu.
 
 ## SD Card Layout
 
@@ -175,7 +179,7 @@ Select any saved server in **Settings → Sources** to edit or remove it.
 ## Troubleshooting
 
 - **App closes or runs out of memory:** Launch via **Title Takeover** (hold **R** on a game), not the Album applet.
-- **No audio during playback:** Press **Y** in the player to check the audio track, and keep **Settings → Playback → Audio output** set to **Stereo (recommended)**.
+- **No audio during playback:** Press **X** in the player to check the audio track, and keep **Settings → Playback → Audio output** set to **Stereo (recommended)**.
 - **Stale cover art or large cache:** Clear caches or configure automatic cleanup under **Settings → App &amp; Data → Cover Art &amp; Media Cache**.
 - **Server stopped loading:** Verify the server in **Settings → Sources** or import an updated `.json` server file.
 - **Bug reports:** Open an issue on [GitHub Issues](https://github.com/zhtipu/switchflix/issues) and attach `switchflix.log`, `switchflix.prev.log`, and the latest crash report from `/atmosphere/crash_reports/` if available.
