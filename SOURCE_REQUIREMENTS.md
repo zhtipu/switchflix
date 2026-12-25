@@ -1,257 +1,303 @@
-# SwitchFlix source guide: requirements, server file format and how to write one
+# How to make a SwitchFlix server file
 
-1. decide whether a server or site can work with SwitchFlix,
-2. work out which kind of source it is,
-3. write the **server file** (a small `.json` file) that adds it to the app, including the site profile when the site needs one,
-4. check the result.
+A **server file** is a small text file that tells SwitchFlix about one server: its name, its address and, for some websites, how to read their pages. You copy it to the SD card, start the app, and the server is there.
 
-SwitchFlix is a media **player** for the Nintendo Switch. It lists titles, shows posters and details, and opens a video. It does not host, convert, decrypt or unlock anything. A source works only when everything the app needs is already offered, in plain form, to any normal client.
+You do not need to know programming. If you can edit a text file and copy it to an SD card, you can do Part 1. Part 2 (websites) takes more patience, but every step is shown. Part 3 is the full reference for looking things up.
 
-Contents
+**Part 1: The easy way (most people need only this)**
+1. [What you need](#1-what-you-need)
+2. [Which kind of server do I have?](#2-which-kind-of-server-do-i-have)
+3. [Ready files to copy](#3-ready-files-to-copy)
+4. [Put it on the console and test it](#4-put-it-on-the-console-and-test-it)
+5. [When it does not work](#5-when-it-does-not-work)
 
-1. Quick answer
-2. The video itself
-3. Open access
-4. The kinds of source
-5. Procedure: from an address to a server file
-6. Server file: location, fields, address forms
-7. Examples (one per kind)
-8. Site profile reference (hub profiles), including the built-in defaults
-9. Ovoo profile reference (flix profiles)
-10. What the app shows for a title
-11. Behaviour on the Switch
-12. Checklist before delivering a file
-13. Common reasons a source fails
-14. What the app will not do, and what to say when a source cannot be used
+**Part 2: A website with movies**
+6. [Can this website work at all?](#6-can-this-website-work-at-all)
+7. [How the app reads a website](#7-how-the-app-reads-a-website)
+8. [Step by step, with a sample website](#8-step-by-step-with-a-sample-website)
+9. [Two other kinds of website](#9-two-other-kinds-of-website)
 
----
-
-## 1. Quick answer
-
-A source works when all of these are true:
-
-1. Every title has a **direct video address**: a file (`.mp4`, `.mkv` ...) or a stream playlist (`.m3u8`). Not a web page, not an embedded player.
-2. The lists and title pages come as **plain HTML or JSON**, at fixed addresses, to a normal client.
-3. There is **no bot check, captcha, proof-of-work page or web-only login** in front of the pages or the video.
-4. The video can be **seeked** (the server answers range requests; a playlist has normal segments).
-5. The source is **one of the kinds in section 4**.
-
-If any of these is missing, the app cannot use the source, whatever the address looks like. Say so plainly (section 14) instead of writing a file that cannot work.
+**Part 3: Reference**
+10. [The server file: every field](#10-the-server-file-every-field)
+11. [What each kind of server must offer](#11-what-each-kind-of-server-must-offer)
+12. [Videos: what plays](#12-videos-what-plays)
+13. [Site profile: how it is read](#13-site-profile-how-it-is-read)
+14. [Site profile: every key](#14-site-profile-every-key)
+15. [Portal profile (`flix://`)](#15-portal-profile-flix)
+16. [Limits and waiting times](#16-limits-and-waiting-times)
+17. [Checklist](#17-checklist)
 
 ---
 
-## 2. The video itself
+# Part 1: The easy way
 
-### 2.1 The player
-Playback is done by **mpv with ffmpeg**, not by a web browser. It opens an address and plays what is behind it. It cannot run JavaScript, a web page, or an `iframe` player.
+## 1. What you need
 
-### 2.2 Accepted video addresses
-- A **file** served over HTTP or HTTPS, with seeking. Extensions the app treats as video: `.mp4 .mkv .avi .flv .mov .wmv .webm .rm .rmvb .mpg`.
-- An **HLS playlist** (`.m3u8`): it lists video renditions, audio tracks and subtitle tracks; the segments (`.ts`, `.m4s`) must be real media with a correct content type.
-- Audio files (music pages): `.mp3 .flac .wav .ogg .m4a .aac .wma .ape`.
-- Video: H.264 (AVC) is the safe choice and uses the console's hardware decoder. Other codecs that ffmpeg reads may play, but with software decoding they can stutter, especially at high resolution or bitrate.
-- Audio: common codecs (AAC, AC3, MP3, FLAC and similar) that ffmpeg reads.
+- A computer with a plain text editor. On Windows, Notepad is fine. Do not use Word.
+- The SD card of the console, or another way to copy files to it.
+- The address of the server and, if it asks for them, a user name and a password.
+- The right to use the server: your own, one at home, or one you were given access to.
 
-### 2.3 Seeking
-The server must answer **HTTP range requests** (`Range: bytes=...` gets `206 Partial Content`, with `Accept-Ranges: bytes`). Without them the video plays but cannot jump.
+Some words used here:
 
-### 2.4 Segments
-A playlist's segments must be served with a real media content type (for example `video/mp2t`). Segments that are disguised as another file type (such as images) are not supported.
+| Word | Meaning |
+|---|---|
+| **Server** | The computer that holds the movies. |
+| **Address** | Where it is, for example `192.168.1.20` or `files.example.com`. Also called URL or link. |
+| **Port** | A number after the address, for example `:8096`. If somebody gave you one, it belongs in the file. |
+| **JSON** | The way the file is written: names and values in quotes, with commas between the lines. Copy an example and change only the text inside the quotes. |
+| **Profile** | Extra lines for a website that tell the app where on a page the title, the picture and the video are. |
 
-### 2.5 HTTPS
-The player in this build has no TLS library of its own. An `https://` video address is played through a small local relay that the app runs on the console (`127.0.0.1`): it fetches the secure address, rewrites the playlist so the segments come through it too, and gives the player a plain address.
-- HTTPS sources work, but the console allows only **3 secure connections at the same time** in total.
-- Self-made or expired certificates are accepted.
-- A plain `http://` source is the lightest on the console.
+## 2. Which kind of server do I have?
 
----
+Open the address in the browser of your computer and go down this list. Take the first line that fits.
 
-## 3. Open access
-
-The app has no web engine, so the source must work like an ordinary API or plain pages.
-
-Required:
-- No bot check, "verifying you are human" page, proof-of-work page or captcha before pages or video. The app does not solve or bypass these.
-- The catalog is in the page the server sends (HTML) or in a JSON answer. Pages that build their content later with scripts, using hidden calls with changing tokens, cannot be read.
-- Fixed, repeatable addresses for each list and title. Addresses that expire in seconds, depend on a browser fingerprint, or on cookies from a web login, only work in a browser.
-- If a login is needed: a plain user name and password that can be typed once (Emby), or a header the app can send. For http(s), WebDAV and folder-index sources the app sends HTTP Basic authentication when `user` and `passwd` are set.
-- A custom `user_agent` can be set per source if the server only answers certain agents.
-
-Not supported: Cloudflare, Anubis or AWS WAF style challenges; pages that only work with a logged-in web session; video only reachable inside another site's embedded player; video whose address is generated by obfuscated scripts at play time.
-
----
-
-## 4. The kinds of source
-
-The app chooses the kind from the **scheme** of the address.
-
-| Address begins with | Kind | Needs a profile? | Section |
-|---|---|---|---|
-| `emby://` `embys://` | Emby server | no | 4.1 |
-| `flix://` | Ovoo-style movie portal | built in (can be adjusted) | 4.2, 9 |
-| `hub://` `hubs://` | Site read by a **profile** (HTML or JSON catalog) | yes, in the server file | 4.3, 8 |
-| `http://` `https://` | Folder index (Apache, nginx, h5ai, any page of file links) | no | 4.4 |
-| `webdav://` `webdavs://` | WebDAV | no | 4.5 |
-| `file://` | The console's SD card and USB drives (built in) | no | 4.6 |
-| other (`ftp://`, `sftp://`) | Handed to ffmpeg as a plain source | no | 4.7 |
-
-### 4.1 Emby
-Needs the standard Emby API under `/emby`:
-- Sign in: `POST /emby/Users/AuthenticateByName` with `Username` and `Pw`. If no user is set, the app lists `GET /emby/Users/Public` and uses an account that has no password.
-- Libraries and lists: `/emby/Users/{id}/Views`, `/emby/Users/{id}/Items` with `Recursive`, `IncludeItemTypes=Movie,Series`, `SortBy`, `SortOrder`, `SearchTerm`, `ParentId`, `Fields`.
-- Genres `/emby/Genres`; details `/emby/Users/{id}/Items/{id}`; episodes `/emby/Shows/{id}/Episodes`; similar `/emby/Items/{id}/Similar`; trailers `.../LocalTrailers`.
-- Images `/emby/Items/{id}/Images/Primary|Backdrop/0` (resized with `maxWidth`, `quality`, `format=jpg`).
-- Playback: `/emby/Items/{id}/PlaybackInfo` first, then `/emby/Videos/{id}/stream?static=true` or `/emby/Videos/{id}/master.m3u8` (H.264 and AAC). Music: `/emby/Audio/{id}/stream?static=true`.
-- The access token is sent as `api_key` and in `X-Emby-Authorization`.
-
-### 4.2 Ovoo-style movie portal (`flix://`)
-A portal built on the same script as the built-in default. The app already knows its pages. It needs:
-- movie and series list pages loaded through a form request (`action=fetch_data`, with rating, sort, page, genre, country, language) that returns JSON with the list HTML (`movie_list`) and the pager (`pagination_link`);
-- cards in the list HTML with a title, a quality badge, a poster, and a link `/watch/<slug>.html` (series end in `-tv.html`);
-- a watch page `/watch/{slug}` that carries the player set-up as JSON in a script (`OvooVideojs.mount({...});` or `OvooShaka.mount(...)`) with a `source` (the video address) and `subtitles`; episodes use the same page with `?key=...`;
-- title data in `og:title`, `og:description`, `og:image`, genre links `/genre/...`, season headings;
-- search at `/search?q={term}`; filters (genre, country, language) as `common_selector` inputs.
-
-Only the built-in defaults are known to work. A site that is not built on this script must use `hub://` with a profile.
-
-### 4.3 Site read by a profile (`hub://`, `hubs://`)
-For a portal that is not Ovoo but has ordinary pages or a plain JSON API. The profile (section 8) describes the site. The site must give:
-- **Lists:** a page per category (movies, series) with a page parameter, returning plain HTML, a JSON that carries the card HTML (`html` and `has_more`), or TMDB-shaped JSON. Optional genre and sort parameters.
-- **Cards:** a repeating marker per title, a link to the title page, a title, a poster, optionally year and quality.
-- **Title page or title JSON:** title, summary, poster, genres; for a series the episodes with season and episode numbers.
-- **Stream address** for each title and episode, by one of the ways in section 8.5. It must end in a direct video address (section 2).
-- **Search (optional).**
-
-### 4.4 Folder index (`http://`, `https://`)
-Any page that lists files as `<a href="...">` links (Apache, nginx autoindex, h5ai, plain link pages).
-- A folder link ends with `/`; a file link does not.
-- Links starting with `?`, `#`, `.` (parent and sort links), external links (containing `://`) and `mailto:` are ignored.
-- Relative and `/absolute` links both work; names are URL-decoded.
-- By extension: video (section 2.2), images `.jpg .jpeg .png .bmp .gif .webp`, books `.pdf .epub .mobi .azw3 .txt`, playlists `.m3u .m3u8`, subtitles `.srt .ass .ssa .sub .smi .vtt`.
-- Files must open and seek. This kind shows a file list, not a poster wall.
-
-### 4.5 WebDAV
-Folder listing through `PROPFIND` and file download with range requests. Basic authentication.
-
-### 4.6 SD card and USB
-Built in; no server file. Lists the console's SD card (`sdmc:`) and connected USB drives. File actions on the X button: Rename, Copy, Move, Delete, Paste.
-
-### 4.7 FTP and others
-Given to ffmpeg as a plain source. It plays a file address but has no browsing. Credentials go inside the address (`ftp://user:pass@host/path`, percent-encoded).
-
----
-
-## 5. Procedure: from an address to a server file
-
-Work through these steps in order. Use `curl` (or any HTTP client) the way a plain client would; do not use a browser session.
-
-1. **Reach it.** `curl -sIL <address>`. Note the final address (redirects), the status, the server header, `Content-Type`. If the answer is a challenge page ("verifying you are human", "Anubis", "checking your browser", a captcha) or a 403 for plain clients: **stop**, section 14.
-2. **Identify the kind.**
-   - `<address>/emby/System/Info/Public` answers JSON with `ServerName` and `Version`: **Emby** (also Jellyfin-compatible servers that keep the `/emby` route).
-   - The page is a bare list of links, titled "Index of /...", or with an h5ai footer: **folder index**.
-   - `PROPFIND` on the address answers `207 Multi-Status`: **WebDAV**.
-   - Pages with cards, movies and series sections, `/watch/<slug>.html` links and a `fetch_data` list request: **Ovoo** (`flix://`).
-   - Another portal with plain HTML or JSON lists: **profile** (`hub://` or `hubs://`), continue with step 3.
-   - Only scripts and an empty shell (a single-page app) and no plain JSON list behind it: not supported, section 14.
-3. **For a profile, find the five things.** Request each with `curl` and confirm it works without cookies:
-   1. the **list** of movies (and series): address, page parameter, what the answer looks like (HTML, JSON with HTML inside, or TMDB-shaped JSON), and how to tell there is another page;
-   2. one **card** in that answer: the repeating marker, the title page link, the title, the poster, year and quality if present;
-   3. the **title page** (or title JSON): title, summary, poster, genres, and for a series the episode list with season numbers;
-   4. the **stream**: the request that returns the direct video address for a movie and for an episode, and the key names in its answer; confirm the address plays and seeks (`curl -r 0-1023 -I <video address>` answers `206`);
-   5. **search** (optional): address, and the key names of the answer.
-4. **Write the profile** with the keys in section 8. **Read section 8.0 first**: the built-in defaults describe one particular site, and every default that does not fit the new site must be replaced or set to `null`.
-5. **Write the server file** (section 6) with the address, and the profile inside it when the kind needs one.
-6. **Check** with section 12. Replay each request in the profile by hand (the address the app would build) and confirm the answers parse the way the profile says.
-
----
-
-## 6. Server file: location, fields, address forms
-
-### 6.1 Where it goes
-Put the file in `/switch/SwitchFlix/servers/` on the SD card. Any file name ending in `.json` works (for example `my-server.json`). The app reads the folder at start, adds the server, and renames the file to `.json.done`, so a server removed later does not come back. In the app: Settings, Add & Import, **Load servers from SD card** reads the folder again. A server with the same address and user that is already in the app is not added twice.
-
-### 6.2 Fields
-```json
-{
-  "format": "switchflix-server",
-  "name": "My server",
-  "url": "hubs://example.com/",
-  "user": "",
-  "passwd": "",
-  "user_agent": "",
-  "profile": { }
-}
-```
-- `format`: must be exactly `switchflix-server`. Anything else is skipped with a warning.
-- `url`: required, not empty. The scheme chooses the kind (section 4).
-- `name`: the name in the sources list and on the sidebar; defaults to the address. A name ending in " Flix" has that word dropped on the sidebar.
-- `user`, `passwd`: optional login (Emby account, Basic authentication).
-- `user_agent`: optional `User-Agent` header sent for this source.
-- `profile`: optional object, sections 8 and 9. When present the app saves it as `/switch/SwitchFlix/profiles/hub-<host>.json`, with `format`, `version`, `type` (default `hub`) and `hosts` (the address's host) filled in. Give `"type": "flix"` inside it only for an Ovoo adjustment.
-- Use plain JSON in UTF-8.
-
-### 6.3 Address forms
-| Kind | Form | Notes |
+| What you see or know | Kind | What to do |
 |---|---|---|
-| Emby | `emby://host:8096/` or `embys://host:443/` | `embys` is HTTPS. A default port (80 for emby, 443 for embys) is hidden by the app. |
-| Ovoo | `flix://host/` or `flix://host:80/` | Plain HTTP. |
-| Profile | `hub://host[:port]/` (HTTP) or `hubs://host[:port]/` (HTTPS) | Port 80 / 443 is hidden. The part after the host is ignored; the profile holds the paths. |
-| Folder index | `http://host:80/path/` or `https://host/path/` | End a folder address with `/`. |
-| WebDAV | `webdav://host:port/path/` or `webdavs://...` | `webdavs` is HTTPS. |
-| FTP, SFTP | `ftp://user:pass@host/path` | Credentials inside the address. |
+| A sign-in page or library of **Emby** | Emby | [Template A](#template-a-emby) |
+| A plain list of folders and files, often titled "Index of /" | File server | [Template B](#template-b-file-server) |
+| You were told it is **WebDAV** (a NAS, a cloud drive) | WebDAV | [Template C](#template-c-webdav) |
+| A website with posters of movies and series | Website | [Part 2](#part-2-a-website-with-movies) |
+| The files are on the SD card or a USB drive | none | No server file needed: open **Local Storage** in the app |
+| A streaming service with its own app and protected videos | none | Cannot work, see [chapter 6](#6-can-this-website-work-at-all) |
 
-Do not put a user name or password inside an `http(s)`, `emby`, `hub` or `flix` address: use the `user` and `passwd` fields.
+Not sure whether it is Emby? Add `/emby/System/Info/Public` to the address in the browser, for example `http://192.168.1.20:8096/emby/System/Info/Public`. If you see text with a `ServerName`, it is Emby (or a server that answers like it).
 
----
+## 3. Ready files to copy
 
-## 7. Examples (one per kind)
+Copy the text of one template into an empty file. Change only what stands between the quotes after `name`, `url`, `user` and `passwd`. Save it as `my-server.json`.
 
-### 7.1 Emby
+> **On Windows, Notepad likes to add `.txt`.** In the "Save as" window choose "All files" as the type, and type the name with `.json` at the end. The file must not be called `my-server.json.txt`.
+
+### Template A: Emby
+<!-- example:emby -->
 ```json
 {
   "format": "switchflix-server",
   "name": "Home Emby",
   "url": "emby://192.168.1.20:8096/",
-  "user": "guest",
-  "passwd": ""
+  "user": "anna",
+  "passwd": "my password"
 }
 ```
-With an empty `user`, the app uses an account that has no password.
+- In the browser the address begins with `http://`: write `emby://`. It begins with `https://`: write `embys://`, with an s.
+- Keep the port, here `8096`. If the browser shows no port, leave it out.
+- Write only the address and the port, without what follows (`/web/index.html`, `/emby`).
+- An account without a password: leave the quotes empty, `"passwd": ""`. With an empty `user` too, the app takes the first public account that has no password.
 
-### 7.2 Folder index
+### Template B: File server
+<!-- example:files -->
 ```json
 {
   "format": "switchflix-server",
   "name": "Files",
-  "url": "http://files.example.com:80/data/",
+  "url": "http://files.example.com/movies/",
   "user": "",
   "passwd": ""
 }
 ```
+- Copy the address from the browser as it is, `http://` or `https://`, and end it with `/`.
+- Fill in `user` and `passwd` only when the browser shows a small window that asks for them.
+- Name movie folders with title and year, for example `Blue River (2019)`. Then the app finds posters and facts by itself.
 
-### 7.3 WebDAV
+### Template C: WebDAV
+<!-- example:webdav -->
 ```json
 {
   "format": "switchflix-server",
   "name": "NAS",
-  "url": "webdav://nas.local:5005/video/",
-  "user": "viewer",
-  "passwd": "secret"
+  "url": "webdav://192.168.1.30:5005/video/",
+  "user": "anna",
+  "passwd": "my password"
 }
 ```
+- `http://` becomes `webdav://`, `https://` becomes `webdavs://`, with an s.
 
-### 7.4 Profile, list as a plain HTML page
-A site whose list pages are plain HTML (`/movies?page=2`), whose cards link to `/watch/<name>`, and whose title page contains the video address after `data-video="`. Note the `null` values: they remove built-in defaults that belong to a different site (section 8.0).
+### The rules of the format
+- Every name and every text stands in straight quotes: `"like this"`, not `“like this”`.
+- A comma after every line except the last one before a `}`.
+- A quote inside a text is written `\"`, a backslash `\\`.
+- Do not change the names on the left (`format`, `name`, `url` ...) and never change `switchflix-server`.
+
+To check the format on Windows, open the folder of the file, right-click an empty place, choose "Open in Terminal", and enter this with your file name. If it prints your values, the format is right. If it prints an error in red, a quote or a comma is missing.
+```powershell
+Get-Content .\my-server.json -Raw | ConvertFrom-Json
+```
+
+**The password is in this file as plain text.** Remove it before you give the file to somebody else.
+
+## 4. Put it on the console and test it
+
+1. Copy the file to the SD card, into the folder `/switch/SwitchFlix/servers/`. Make the folder if it is not there.
+2. Start the app. If it is running already: **Settings, Sources, Load servers from SD card**.
+3. The server is now in the sidebar on the left.
+4. Open **Settings, Test Lab** and test the server. It checks three things: does it answer, does it list something, does a video play.
+
+The app reads each file once and then renames it to `my-server.json.done`. That is normal, and the server stays. To change something, either edit the server in the app (**Settings, Sources**, select it, **Edit**), or copy a new file with the **same name and the same address**: it replaces the site profile of the server. The login of a server that is already there is changed only in the app.
+
+What Test Lab says:
+
+| Message | Meaning |
+|---|---|
+| Online ... video plays | Everything works. |
+| Online, without "video plays" | It answers and lists files, but no video was found in the first folders. Open it and look. |
+| Answers, but lists nothing | Reached, but no titles. File server: wrong folder in the address. Website: the profile does not fit. |
+| Opens, but video failed: ... | The titles are read, the videos are not. The reason follows. |
+| Offline: address not found | A typing mistake in the address, or no internet. |
+| Offline: no connection | The server is off, or the port is wrong. |
+| Offline: no answer in time | Too slow, off, or behind a firewall. |
+| Offline: login failed / access refused | Wrong user name or password, or it does not want this app. |
+| Offline: secure connection failed | Try the kind without the s (`http`, `emby`, `webdav`, `hub`). |
+| Offline: unexpected answer | It answers, but not what the app expects. Often the wrong kind of server. |
+
+## 5. When it does not work
+
+| What happens | What to do |
+|---|---|
+| "... is not a server file" | The line `"format": "switchflix-server"` is missing or changed, or `url` is empty. |
+| "... could not be read" | The format is wrong: a quote, comma or bracket. Check it as shown in chapter 3. |
+| "... not added: same address as ..." | You have this server already, under another name. Nothing was changed. |
+| Nothing happens, the file is still called `.json` | It is in the wrong folder, or its real name ends in `.json.txt`. |
+| "No new server files" | It was read before. Remove `.done` from the end of its name to have it read again. |
+| Works in the browser at home, not on the console | The console must be in the same network. Use the number of the server (`192.168...`), not its name. |
+| Emby asks for user and password | Fill in `user` and `passwd`. |
+| A file server shows nothing, but the browser does | See "File server" in [chapter 11](#11-what-each-kind-of-server-must-offer): the page must hold plain links. |
+
+More detail is in the log on the SD card: `/switch/SwitchFlix/switchflix.log`. The log of the run before is `switchflix.prev.log`. Look for the name of your file or server.
+
+---
+
+# Part 2: A website with movies
+
+## 6. Can this website work at all?
+
+The app is not a browser. It asks for a page, reads the text that comes back, and gives the video address to its player. It runs no scripts of the page, passes no checks and opens no embedded players of other sites.
+
+Do these five checks on the computer first. **If one fails, no server file can make the site work.**
+
+1. **No human check.** The site opens without "Checking your browser", a captcha or a similar page.
+2. **The titles are in the page.** Open the list of movies, press **Ctrl+U** (view source), then **Ctrl+F**, and search for a title you see on the page. It must be there. If not, look at [chapter 9](#9-two-other-kinds-of-website): the site may load its list as JSON.
+3. **No sign-in on the website is needed.** Try it in a private window of the browser. A web login cannot be used; `user` and `passwd` are not sent to websites.
+4. **There is a real video address.** On the page of a movie press **F12**, choose **Network**, type `m3u8` or `mp4` into the filter, and start the video. An address with `.m3u8` or `.mp4` must appear. It must also stand in the page itself (search for it with Ctrl+U), or come from a simple address you can repeat.
+5. **The address lasts.** Open the video address in a new private window, and again an hour later. If it no longer works, it is made for one visit only, unless the page gives a fresh one each time it is loaded.
+
+Also: only add sites that you may use. The app does not get around protection of any kind, and a file for a protected site will simply not play.
+
+What to tell the owner of a site that fails: SwitchFlix needs a plain list (HTML or JSON) and a direct address of each video, without a human check for the app.
+
+## 7. How the app reads a website
+
+This is all it does, in this order:
+
+```
+1. LIST      asks for  /movies?page=1           finds the cards: title, picture, link, year
+2. TITLE     asks for  the link of a card       finds the summary, genres and, for a series, the episodes
+3. VIDEO     looks for the video address        in the page, or builds it, or asks a JSON address
+4. PLAY      gives that address to the player
+5. SEARCH    asks for  /search?q=your+words     finds cards again
+```
+
+The **profile** in the server file answers one question for each step: *which address do I ask for, and what text stands just before the thing I need?*
+
+That text is called a **marker**. A marker is copied from the page, letter by letter. Example: the page contains
+
+```html
+<span class="year">2019</span>
+```
+
+The marker for the year is `class="year"`. The app finds it and reads the year that follows. In the file every quote inside a marker is written `\"`, so it becomes `"class=\"year\""`.
+
+## 8. Step by step, with a sample website
+
+We make a file for an imaginary website, `cinema.example.com`. Do the same with yours, with Ctrl+U on each page.
+
+### Step 1: the list of movies
+The address of the list is `http://cinema.example.com/movies`, and page 2 is `http://cinema.example.com/movies?page=2`. In its source, each movie looks like this:
+<!-- page:/movies -->
+```html
+<div class="film">
+  <a href="/title/blue-river"><img data-src="/img/blue-river.jpg" alt="Blue River"></a>
+  <span class="year">2019</span><span class="badge">HD</span>
+</div>
+<div class="film">
+  <a href="/title/night-train"><img data-src="/img/night-train.jpg" alt="Night Train"></a>
+  <span class="year">2021</span><span class="badge">4K</span>
+</div>
+<a class="next" href="/movies?page=2">Next</a>
+```
+
+| Question | Answer in the source | Goes to |
+|---|---|---|
+| What starts every movie? | `class="film"` | `cards.item` |
+| What is always in its link? | `/title/` | `cards.link_parts` |
+| Where is the name? | in `alt="Blue River"` | `cards.title_from`: `alt` |
+| Where is the picture? | in `data-src="..."` | `cards.poster_attrs`: `data-src` |
+| Where is the year? | after `class="year"` | `cards.year_after` |
+| Where is HD or 4K? | after `class="badge"` | `cards.quality_after` |
+| How do I know there is a page 2? | `page=2` is on the page | `lists.next_marker`: `page={next}` |
+
+### Step 2: the list of series
+It is at `/shows`, and looks the same, but its links contain `/show/`:
+<!-- page:/shows -->
+```html
+<div class="film">
+  <a href="/show/harbor-lights"><img data-src="/img/harbor-lights.jpg" alt="Harbor Lights"></a>
+  <span class="year">2020</span>
+</div>
+```
+`/show/` is the second part for `cards.link_parts`, and it is the **series marker**: the text in a link that says "this is a series". Without `cards.series_marker` a series shows no episodes.
+
+### Step 3: the page of a movie
+<!-- page:/title/blue-river -->
+```html
+<meta property="og:image" content="http://cinema.example.com/img/blue-river-large.jpg">
+<h1>Blue River</h1>
+<p class="plot">Two brothers follow a river to the sea.</p>
+<div class="tags">Drama, Adventure</div>
+<video data-file="/media/blue-river.mp4"></video>
+```
+
+| Question | Answer in the source | Goes to |
+|---|---|---|
+| Where is the name? | in `<h1>` | `detail.title_from`: `h1` |
+| Where is the summary? | after `class="plot"` | `detail.overview_marker` |
+| Where are the genres? | after `class="tags"` | `detail.genres_marker` |
+| Where is the large picture? | in `og:image` | `detail.poster_from`: `og:image` |
+| Where is the video? | after `data-file="` | `stream.page_markers` |
+
+The marker for the video ends with the opening quote: the address is what follows, up to the next `"`.
+
+### Step 4: the page of a series and of an episode
+<!-- page:/show/harbor-lights -->
+```html
+<h1>Harbor Lights</h1>
+<p class="plot">A small town, a lighthouse and a secret.</p>
+<li class="ep" data-season="1"><a href="/watch/harbor-lights-s1e1"><b class="ep-name">Pilot</b></a></li>
+<li class="ep" data-season="1"><a href="/watch/harbor-lights-s1e2"><b class="ep-name">The Storm</b></a></li>
+<li class="ep" data-season="2"><a href="/watch/harbor-lights-s2e1"><b class="ep-name">Return</b></a></li>
+```
+Each episode starts with `class="ep"`, its link contains `/watch/`, the season follows `data-season="`, the name follows `class="ep-name"`. The page of the episode holds its video, with the same marker as a movie:
+<!-- page:/watch/harbor-lights-s1e1 -->
+```html
+<h1>Pilot</h1>
+<video data-file="/media/harbor-lights-s1e1.m3u8"></video>
+```
+
+### Step 5: the search
+Search for something on the site and look at the address: `http://cinema.example.com/search?q=river`. The result is a page with the same cards. So the address is `/search?q={term}` and the mode is `html`.
+
+### Step 6: the finished file
+<!-- example:cinema -->
 ```json
 {
   "format": "switchflix-server",
-  "name": "Example Portal",
-  "url": "hubs://portal.example.com/",
+  "name": "Sample Cinema",
+  "url": "hub://cinema.example.com/",
   "profile": {
     "lists": {
       "mode": null,
       "movies": "/movies",
-      "series": "/series",
+      "series": "/shows",
       "page_param": "page",
       "next_marker": "page={next}",
       "headers": [],
@@ -261,325 +307,396 @@ A site whose list pages are plain HTML (`/movies?page=2`), whose cards link to `
       "sort": null
     },
     "cards": {
-      "item": "class=\"card",
-      "link_parts": ["/watch/"],
-      "title_from": ["alt", "text"],
+      "item": "class=\"film",
+      "link_parts": ["/title/", "/show/"],
+      "title_from": ["alt"],
       "poster_attrs": ["data-src", "src"],
       "thumb_replace": [],
       "year_after": "class=\"year\"",
-      "quality_after": null,
-      "series_marker": "/series/"
+      "quality_after": "class=\"badge\"",
+      "series_marker": "/show/"
     },
     "detail": {
       "title_from": ["h1", "og:title"],
-      "overview_marker": "class=\"summary\"",
-      "poster_from": ["og:image"],
-      "genres_marker": "class=\"genres\""
+      "overview_marker": "class=\"plot\"",
+      "genres_marker": "class=\"tags\"",
+      "poster_from": ["og:image"]
     },
     "series": {
-      "episode_item": null,
-      "episode_link": null
+      "episode_item": "class=\"ep",
+      "episode_link": "/watch/",
+      "season_attr": "data-season=\"",
+      "title_marker": "class=\"ep-name\""
     },
     "stream": {
       "movie_pattern": null,
       "episode_pattern": null,
-      "page_markers": ["data-video=\""]
+      "page_markers": ["data-file=\""]
     },
     "search": {
-      "path": null
+      "path": "/search?q={term}",
+      "mode": "html",
+      "headers": []
     }
   }
 }
 ```
 
-### 7.5 Profile, list as JSON that carries HTML, stream from a JSON endpoint
-The list address answers `{ "html": "<div class=\"card\">...", "has_more": true }`, and the video address comes from a JSON endpoint per title. Keys that equal the defaults can be left out; the full set is shown so it stands alone.
+- `hub://` is for a site with `http://`, `hubs://` for a site with `https://`.
+- **`null` means "this site does not have that".** Keep these lines. A profile starts from built-in values made for another kind of site, and `null` switches one off. If you leave the line out, the built-in value stays and gets in the way ([chapter 13](#13-site-profile-how-it-is-read)).
+- No search on the site: `"search": { "path": null }`. No series: write `"series": null` in `lists`.
+
+Take this file as the start for your own site and change it value by value. Then test it as in chapter 4.
+
+### When a part is missing
+| In the app | Look at |
+|---|---|
+| "Answers, but lists nothing" | `cards.item`, `cards.link_parts` and `cards.title_from`: all three must fit, or the card is left out. Is `lists.mode` `null`? |
+| "unexpected response from server" | The list is HTML, but `lists.mode` is not `null`; the same for `search.mode`. |
+| Only the first page | `lists.next_marker` |
+| No pictures | `cards.poster_attrs`. The real address is often in `data-src`. |
+| A series without episodes | `cards.series_marker` first, then `series.episode_item` and `series.episode_link` |
+| "stream not found on the page" | `stream.page_markers`. The marker must end with the opening quote. |
+| "a web page, no video" | The address found is the page of another player, or a built-in pattern is still on: set `movie_pattern` and `episode_pattern` to `null`. |
+| "access refused" for videos only | The site wants to see a certain browser: fill in `user_agent`. If it still refuses, it wants a web visit, and that cannot be done. |
+
+## 9. Two other kinds of website
+
+If the titles are not in the source (check 2 in chapter 6), the page loads them later. Press **F12**, **Network**, **Fetch/XHR**, load the list again, and click the requests one by one. Under **Response**, look for the titles. Open the address of that request in a private window: if it shows the same text, it can be used.
+
+### 9.1 JSON that carries HTML
+The answer looks like `{ "html": "<div class=\"card\">...", "has_more": true }`. Set `"mode": "json"`, name the two keys, and describe the cards as in chapter 8. This example also shows genres, sorting and videos at a fixed address, built from the last part of the link of a title or episode:
+<!-- example:json -->
 ```json
 {
   "format": "switchflix-server",
-  "name": "Example JSON Portal",
-  "url": "hubs://json.example.com/",
+  "name": "Sample Portal",
+  "url": "hubs://portal.example.com/",
   "profile": {
     "lists": {
       "mode": "json",
       "movies": "/movies",
-      "series": "/tv-series",
+      "series": "/series",
       "page_param": "page",
       "html_key": "html",
       "more_key": "has_more",
       "headers": ["X-Requested-With: XMLHttpRequest", "Accept: application/json"],
-      "genre_param": "category",
+      "genre_param": "genre",
       "genres": ["Action", "Comedy", "Drama"],
-      "sort_param": "sort",
-      "sort": { "rating": "Rating", "az": "A-Z", "view": "Popular" }
+      "sort_param": "order",
+      "sort": { "desc": "newest", "release": "year", "rating": "top", "az": "name" }
     },
     "cards": {
-      "item": "class=\"movies-grid-item",
+      "item": "class=\"card",
       "link_parts": ["/watch/movie/", "/watch/series/"],
-      "title_from": ["alt", "aria-label", "title", "text"],
+      "title_from": ["alt", "text"],
+      "poster_attrs": ["src"],
+      "thumb_replace": [],
       "year_after": "data-year=\"",
+      "quality_after": null,
       "series_marker": "/series/"
     },
+    "detail": {
+      "title_from": ["h1"],
+      "overview_marker": "class=\"summary\"",
+      "genres_marker": null,
+      "poster_from": ["og:image"]
+    },
+    "series": {
+      "episode_item": "class=\"episode",
+      "episode_link": "/watch/episode/",
+      "season_attr": "data-season=\"",
+      "title_marker": "class=\"name\""
+    },
     "stream": {
-      "mode": "json",
-      "movie_url": "/api/stream/movie/{id}",
-      "episode_url": "/api/stream/episode/{id}/{season}/{episode}",
-      "streams_key": "streams",
-      "url_key": "url"
-    }
+      "movie_pattern": "/video/{slug}.mp4",
+      "episode_pattern": "/video/{key}.mp4"
+    },
+    "search": { "path": null }
   }
 }
 ```
 
-### 7.6 Profile, TMDB-shaped JSON
-A catalog whose lists and details answer in the shape of the public movie database API (`results`, `poster_path`, `title`, `name`, `release_date`, `vote_average`, `genres`, `credits`, `seasons`), and whose streams come from a JSON endpoint.
+### 9.2 JSON in the shape of a movie database
+The answer has a list called `results`, whose entries have an `id`, a `title` or `name`, and often `poster_path` and `release_date`. This is the shape of a well-known public movie database, and many catalogs use it. No markers are needed, only addresses:
+<!-- example:catalog -->
 ```json
 {
   "format": "switchflix-server",
-  "name": "Example Catalog",
+  "name": "Sample Catalog",
   "url": "hubs://catalog.example.com/",
   "profile": {
     "lists": {
       "mode": "tmdb",
-      "movies": "/api/discover/movie?language=en-US",
-      "series": "/api/discover/tv?language=en-US",
+      "movies": "/api/movies",
+      "series": "/api/series",
+      "headers": [],
       "sort_param": "sort_by",
-      "sort": { "view": "popularity.desc", "rating": "vote_average.desc", "az": "original_title.asc" },
+      "sort": { "desc": "popularity.desc", "release": "release_date.desc", "rating": "vote_average.desc", "az": "title.asc" },
       "genre_param": "with_genres",
-      "movie_genres": "/api/genre/movie/list?language=en-US",
-      "series_genres": "/api/genre/tv/list?language=en-US",
-      "headers": []
+      "genres": [ { "id": "28", "name": "Action" }, { "id": "18", "name": "Drama" } ]
     },
     "detail": {
       "mode": "tmdb",
-      "movie_path": "/api/movie/{id}?language=en-US&append_to_response=credits,images",
-      "series_path": "/api/tv/{id}?language=en-US&append_to_response=credits,images",
-      "season_path": "/api/tv/{id}/season/{season}?language=en-US"
-    },
-    "search": {
-      "mode": "tmdb",
-      "path": "/api/search/multi?query={term}"
+      "movie_path": "/api/movie/{id}",
+      "series_path": "/api/series/{id}",
+      "season_path": "/api/series/{id}/season/{season}"
     },
     "stream": {
       "mode": "json",
-      "movie_url": "/api/stream/movie/{id}",
-      "episode_url": "/api/stream/tv/{id}/{season}/{episode}"
+      "movie_url": "/api/video/movie/{id}",
+      "episode_url": "/api/video/series/{id}/{season}/{episode}",
+      "streams_key": "streams",
+      "url_key": "url"
+    },
+    "search": {
+      "mode": "tmdb",
+      "path": "/api/search?query={term}",
+      "headers": []
     }
   }
 }
 ```
+The answer of the video address looks like this. The first entry with an address is played, `subtitles` is optional:
+```json
+{
+  "streams": [
+    { "url": "https://media.example.com/1234.m3u8",
+      "subtitles": [ { "url": "https://media.example.com/1234-en.vtt", "label": "English" } ] }
+  ]
+}
+```
 
-### 7.7 Ovoo portal
+---
+
+# Part 3: Reference
+
+## 10. The server file: every field
+
+UTF-8 text, name ending in `.json` (small letters), in `/switch/SwitchFlix/servers/`. One server per file. The files are read in the order of their names, at every start and with "Load servers from SD card", and renamed to `.json.done`.
+
+| Field | Needed | Meaning |
+|---|---|---|
+| `format` | yes | Always `switchflix-server`. |
+| `url` | yes | The address. Its beginning chooses the kind of server. |
+| `name` | no | The name in the app; without it, the address is shown. The word " Flix" at the end is not shown in the sidebar. |
+| `user`, `passwd` | no | Login for Emby, file servers and WebDAV. Not used for `hub`, `hubs` and `flix`. |
+| `user_agent` | no | The name the app gives itself to this server, for servers that accept only certain programs. |
+| `profile` | for `hub`, `hubs` | How to read the site, chapters 13 and 14. |
+
+Address forms:
+
+| Kind | Form | Without a port |
+|---|---|---|
+| Emby | `emby://host:8096/`, secure `embys://host/` | 80, secure 443 |
+| File server | `http://host/folder/`, `https://host/folder/` | 80, 443 |
+| WebDAV | `webdav://host:5005/folder/`, secure `webdavs://host/folder/` | 80, 443 |
+| Website | `hub://host/`, secure `hubs://host/`. What follows the host is ignored. | 80, 443 |
+| Portal | `flix://host/`, never secure | 80 |
+| FTP | `ftp://user:password@host/folder` | Login in the address, special letters percent-encoded. Not every build can open it; WebDAV or a file server is the better choice. |
+
+Except for FTP, never put a login into the address.
+
+**A server that is there already** (same address and same user):
+- the file has the same `name`: its `profile` replaces the one before; everything else stays;
+- the file has another `name`: nothing is changed, and the app says so.
+With another `user`, it counts as another server and is added next to the first one.
+
+**The profile is kept by host name**, in `/switch/SwitchFlix/profiles/hub-<host>.json`. Two websites on the same host with different ports share one profile.
+
+## 11. What each kind of server must offer
+
+### Emby
+A normal Emby server, or one that answers in the same way under `/emby`: sign in with name and password, libraries, search, details, episodes, pictures and video. Nothing has to be set up on it.
+
+### File server
+A web page with links to folders and files, as many web servers make by themselves.
+- A link must be written exactly like `<a href="Movies/">`: small letters, one space, straight double quotes, `href` as the first thing in the tag.
+- A link that ends with `/` is a folder, any other is a file.
+- Left out: links that begin with `?`, `#` or `.`, links to the folder above, and full links with `://`.
+- Pages that build their list with a script show nothing.
+
+### WebDAV
+Folder lists by `PROPFIND` (answer 207) and files with ranges. Login: user name and password (Basic).
+
+### Kinds of files
+| Kind | Endings |
+|---|---|
+| Video | `.mp4 .mkv .avi .flv .mov .wmv .webm .rm .rmvb .mpg .mpeg .m4v .ts .m2ts .mts .vob .3gp .ogv .divx` |
+| Music | `.mp3 .flac .wav .ogg .m4a .aac .wma .ape .opus` |
+| Pictures | `.jpg .jpeg .png .bmp .gif .webp` |
+| Books | `.pdf .epub .mobi .azw3` |
+| Playlists | `.m3u .m3u8` |
+| Subtitles | `.srt .ass .ssa .sub .smi .vtt`; with the same name as the video they are found by themselves |
+
+### Website
+What chapter 6 asks for, and a profile.
+
+## 12. Videos: what plays
+
+- **An address of a file or of an HLS playlist** (`.m3u8`), by `http` or `https`. A page with a player in it is no video.
+- **Codecs:** H.264 video with AAC, AC3 or MP3 sound is the safe choice. Others may play, but large ones can stutter on the console.
+- **Jumping** needs a server that answers range requests (status 206). Without it, a video plays but cannot jump.
+- **Playlists** must lead to real media pieces, not to pieces disguised as pictures.
+- **Protected videos** (DRM) do not play.
+- **Certificates** that are self-made or out of date are accepted.
+- **Subtitles** may come from the playlist, from the video, from the JSON answer (chapter 14, `stream`), or from the folder of a file.
+- **Pictures:** JPEG, PNG or WebP. About 350 x 520 is enough for a poster. A title without a picture shows a plain card.
+
+## 13. Site profile: how it is read
+
+A profile is only text and addresses. It holds no program.
+
+**It is laid over built-in values.** The built-in profile describes a site that sends its list as JSON with HTML inside. For your profile this rule applies:
+- a value you give replaces the built-in one (a whole list is replaced, not added to);
+- a value you leave out **keeps the built-in one**;
+- `null` removes it.
+
+The built-in values:
+
+| Group | Built-in |
+|---|---|
+| `lists` | `mode` `json`, `movies` `/movies`, `series` `/tv-series`, `page_param` `page`, `html_key` `html`, `more_key` `has_more`, `headers` for JSON requests, `genre_param` `category`, `genres` about 30 names, `sort_param` `sort`, `sort` for `rating`, `az` |
+| `cards` | `item` `class="movies-grid-item`, `link_parts` `/watch/movie/` and `/watch/series/`, `title_from` `alt`, `aria-label`, `title`, `text`, `poster_attrs` `src`, `thumb_replace` `/w500/` to `/w342/`, `year_after` `data-year="`, `quality_after` `badge-quality`, `series_marker` `/series/` |
+| `detail` | `title_from` `h1`, `title`, `og:title`, an `overview_marker`, a `genres_marker`, `poster_from` with four rules |
+| `series` | `episode_item` `class="player-sidebar-card`, `episode_link` `/watch/episode/`, `season_attr` `data-season-number="`, `title_marker` `player-sidebar-card-title` |
+| `stream` | `movie_pattern` `/stream/movie/{slug}`, `episode_pattern` `/stream/episode/{key}`, `page_markers` `data-stream-url="` |
+| `search` | `path` `/search/suggestions?q={term}`, `mode` `json`, `items_key` `results`, `title_key` `title`, `url_key` `watch_url`, `poster_key` `poster`, `year_key` `year`, `type_key` `card_type`, `available_key` `is_available`, `headers` for JSON requests |
+
+The app writes them in full to `/switch/SwitchFlix/profiles/hub.example.json` at every start. That file is only for reading: files with `example` in the name are not used.
+
+**How text is found**
+- A marker is plain text, exactly as in the source (Ctrl+U), with small and capital letters. There are no wildcards.
+- "Text after a marker" is what stands between the next `>` and the next `<` behind it.
+- "Value after a marker" is what follows directly, up to the next `"`. Such a marker ends with `="`. Values in single quotes are not found this way.
+- `&amp;`, `&quot;` and similar are turned into normal letters.
+- Links may be full (`http://...`) or short (`/title/x`). Links to other sites are not taken for titles and episodes.
+- Only the first one is used where a page has several.
+
+**Placeholders**, only where the tables name them: `{next}` next page, `{term}` words of the search, `{id}` and `{slug}` last part of the link of a title, `{key}` last part of the link of an episode, `{season}`, `{episode}`.
+
+## 14. Site profile: every key
+
+### `lists`
+| Key | Meaning |
+|---|---|
+| `mode` | `null`: a normal page. `"json"`: JSON with HTML inside. `"tmdb"`: JSON in the shape of a movie database. |
+| `movies`, `series` | Address of each list on the site, may contain `?`. |
+| `page_param` | Name of the page number, `page` if missing. The first page is 1. In `tmdb` mode always `page`. |
+| `next_marker` | Normal page: text that is there when another page follows, with `{next}` for its number. Without it, another page is expected as long as there are cards. |
+| `html_key`, `more_key` | `json`: the key with the HTML, and the key that says that more follows (anything except `false` and `null` means yes). |
+| `headers` | Extra request lines, for example `["Accept: application/json"]`. |
+| `sort_param`, `sort` | Name of the sorting in the address, and the word of the site for each order of the app: `desc` recently added, `release` latest release, `rating` top rated, `az` A to Z. An order without a word is asked for without sorting, so rows on the page of the server can look alike. |
+| `series_sort` | `tmdb`: other words for series. |
+| `genre_param`, `genres` | Name of the genre in the address, and the list of genres. In `tmdb` mode as `{ "id": "28", "name": "Action" }`; the id is sent. |
+| `movie_genres`, `series_genres` | `tmdb`: address of a genre list, `{ "genres": [ { "id": 28, "name": "Action" } ] }`. |
+| `image_base`, `backdrop_base`, `profile_base`, `still_base` | `tmdb`: what is put before short picture addresses of posters, wide pictures, people and episodes. |
+
+The address that is asked for: site + list + `page_param=1` + genre + sorting, for example `/movies?page=1&genre=Drama&order=top`.
+
+### `cards` (lists and `html` search)
+| Key | Meaning |
+|---|---|
+| `item` | Marker that starts each card. The letter behind it must be a space, a quote, `>` or `/`, so `class="film` does not match `class="film-list"`. |
+| `link_parts` | A link that contains one of these belongs to the title. A card without one is left out. |
+| `title_from` | Tried in order: `alt` (of a picture), `aria-label` or `title` (of a link), `text` (of a link without a picture). A card without a name is left out. |
+| `poster_attrs` | Where the address of the first picture is, tried in order: `data-src`, `src` ... |
+| `thumb_replace` | Changes picture addresses, for example to a smaller size: `[ { "from": "/large/", "to": "/small/" } ]`. The first that fits is used. |
+| `year_after` | Marker; the first year within the next 200 letters. |
+| `quality_after` | Marker; the text after it. |
+| `series_marker` | Text in the link of a series. **Needed for episodes.** |
+
+### `detail`
+Normal page:
+
+| Key | Meaning |
+|---|---|
+| `title_from` | Tried in order: `h1`, `og:title`, `title`. |
+| `overview_marker` | Marker; the text after it is the summary. |
+| `genres_marker` | Marker; the text after it, split at commas, at most four. |
+| `poster_from` | Tried in order: `og:image`, `video_poster` (picture of the first `<video>`), `img_in:` with a marker (first picture behind it). |
+
+`og:title` and `og:image` are found only when written `property="og:image" content="`, in this order.
+
+With `"mode": "tmdb"`: `movie_path` and `series_path` with `{id}`, `season_path` with `{id}` and `{season}`, and `headers`. Read from the answer, all optional except the name: `title` or `name`, `overview`, `tagline`, `release_date` or `first_air_date`, `year`, `vote_average` or `rating`, `runtime` (minutes), `episode_run_time`, `poster_path` or `poster`, `backdrop_path` or `backdrop`, `genres`, `credits` (`cast`, `crew`) or `cast`, `images.backdrops`, `seasons` with `season_number`. Each season (at most 8) is asked for on its own; its `episodes` have `episode_number` or `number`, `name` or `title`, `overview`, and `still_path`, `still` or `image`.
+
+### `series` (episodes on a normal page)
+| Key | Meaning |
+|---|---|
+| `episode_item` | Marker that starts each episode. |
+| `episode_link` | Text in the link of an episode. |
+| `season_attr` | Marker with `="` at its end; the number after it is the season. Without it, everything is season 1. |
+| `title_marker` | Marker; the text after it is the name. Without it, the `alt` text of the picture or the last part of the link. |
+
+### `stream`: the video address
+The first of these that is set up is used:
+
+1. **`"mode": "json"`**: `movie_url` with `{id}` and `episode_url` with `{id}`, `{season}`, `{episode}` are asked for. In the answer, `streams_key` (`streams`) names the list, or is `""` when the answer itself is the list, and `url_key` (`url`) the address. Subtitles: `subtitles_key` (`subtitles`), in it `subtitle_url_key` (`url`), `subtitle_label_key` (`label`), `subtitle_lang_key` (`lang`). `headers` as above. For episodes this works only together with `detail` in `tmdb` mode, because only that knows the number of an episode.
+2. **`movie_pattern`** with `{slug}` and **`episode_pattern`** with `{key}`: the address is built from the last part of the link. The site may forward it to the real address.
+3. **`page_markers`**: the page of the title or episode is read, and the value after the first marker that is found is the address.
+
+To use 3, set `movie_pattern` and `episode_pattern` to `null`.
+
+### `search`
+| Key | Meaning |
+|---|---|
+| `path` | Address with `{term}`. `null`: no search. |
+| `mode` | `"html"`: a page with cards. `"json"`: a list of results. `"tmdb"`: like the lists. |
+| `headers` | Extra request lines. |
+| `items_key` | `json`: the key of the list, `""` when the answer itself is the list. |
+| `title_key`, `url_key`, `poster_key`, `year_key` | `json`: the keys in each result. The link must lead to the same site. |
+| `type_key`, `series_value` | `json`: the key that tells the kind, and its value for a series. Set both, or set `type_key` to `null`: then `cards.series_marker` decides. |
+| `available_key` | `json`: results with `false` here are left out. |
+
+## 15. Portal profile (`flix://`)
+
+Some portals share one ready-made script: lists come from a form request, titles are at `/watch/<name>.html`, and series end in `-tv.html`. For these, the address alone is enough:
+<!-- example:portal -->
 ```json
 {
   "format": "switchflix-server",
-  "name": "Example Flix",
-  "url": "flix://flix.example.com:80/"
+  "name": "Sample Portal 2",
+  "url": "flix://portal2.example.com/"
 }
 ```
-No profile needed when the site matches the built-in defaults. To fix a change on the site, add a `profile` with `"type": "flix"` and only the changed values (section 9).
+If a site of this kind has changed a little, add a `profile` with `"type": "flix"` and only the changed values. For any other site use `hub://`.
 
----
+These are the names and their built-in values (also in `/switch/SwitchFlix/profiles/flix.example.json`):
 
-## 8. Site profile reference (hub profiles)
-
-A profile is data, not code. It is a JSON object with the groups below.
-
-The app also writes `hub.example.json` and `flix.example.json` into `/switch/SwitchFlix/profiles/` at every start. They hold the full default set, a good reference for key names. Files with `example` in the name are never loaded.
-
-How text is matched: markers are plain text found in the page source, not patterns. A marker is the exact characters as they appear (HTML entities in attribute values are decoded). In JSON, escape quotes (`\"`).
-
-### 8.0 Defaults and merge rules (read this before writing a profile)
-
-Every hub profile starts from a **built-in default profile** that describes one specific site (a server-rendered movie portal with JSON list pages). Your profile is laid **over** it:
-- an object is merged key by key;
-- any other value (text, number, list) **replaces** the default;
-- `null` **removes** the default key.
-
-So a default that is wrong for the new site does not disappear by itself: it keeps applying. When the new site works differently, replace or null every default that would otherwise still fire. The defaults are:
-
-| Group | Default |
+| Group | Key and built-in value |
 |---|---|
-| `lists` | `mode` `json`; `page_param` `page`; `html_key` `html`; `more_key` `has_more`; `headers` `X-Requested-With: XMLHttpRequest` and `Accept: application/json`; `movies` `/movies`; `series` `/tv-series`; `genre_param` `category`; `genres` a fixed list of about 30 names (Action, Comedy, Drama ...); `sort_param` `sort`; `sort` `{rating: "Rating", az: "A-Z", view: "Popular"}` |
-| `cards` | `item` `class="movies-grid-item`; `link_parts` `/watch/movie/`, `/watch/series/`; `title_from` `alt`, `aria-label`, `title`, `text`; `poster_attrs` `src`; `thumb_replace` `/w500/` to `/w342/`; `year_after` `data-year="`; `quality_after` `badge-quality`; `series_marker` `/series/` |
-| `stream` | `movie_pattern` `/stream/movie/{slug}`; `episode_pattern` `/stream/episode/{key}`; `page_markers` `data-stream-url="` |
-| `detail` | `title_from` `h1`, `title`, `og:title`; `overview_marker` `id="playerMobileDescText"`; `poster_from` three `img_in:` rules then `video_poster`; `genres_marker` `class="player-mobile-meta-genres` |
-| `series` | `episode_item` `class="player-sidebar-card`; `episode_link` `/watch/episode/`; `season_attr` `data-season-number="`; `title_marker` `player-sidebar-card-title` |
-| `search` | `path` `/search/suggestions?q={term}`; `mode` `json`; the same two headers; further keys for the answer (`items_key`, `title_key`, `url_key`, `poster_key`, `year_key`, `type_key`, `series_value`, `available_key`) as in `hub.example.json` |
+| `paths` | `movies_page` `/movies.html`, `series_page` `/tv-series.html`, `movies_list` `/filter_movies/{page}`, `series_list` `/filter_tvseries/{page}`, `watch` `/watch/{slug}`, `search` `/search?q={term}` |
+| `list` | `form` `action=fetch_data&minimum_rating={rating}&maximum_rating=10&sort={sort}&page={page}`, `form_genre` `&category={value}`, `form_country` `&country={value}`, `form_language` `&language={value}`, `headers` `X-Requested-With: XMLHttpRequest`, `html_key` `movie_list`, `pager_key` `pagination_link`, `next_page` `data-ci-pagination-page="{next}"`, `sort` with `desc`, `release`, `rating`, `az`, `view` |
+| `cards` | `item` `class="product mb-4`, `title` `product-title`, `quality` `class="m-quality">`, `quality_end` `</div>`, `slug_start` `/watch/`, `slug_end` `.html`, `series_suffix` `-tv.html` |
+| `watch` | `player_calls` `OvooVideojs.mount(` and `OvooShaka.mount(`, `player_end` `);</script>`, `source` `source`, `subtitles` `subtitles`, `subtitle_src` `src`, `subtitle_label` `label`, `subtitle_language` `language`, `episode_param` `key` |
+| `detail` | `title` `og:title`, `description` `og:description`, `image` `og:image`, `genre_link` `/genre/`, `season` `font-secondary">Season ` (with the space at the end) |
+| `filters` | `genre`, `country`, `language`: the markers of the filter choices on `movies_page` and `series_page` |
 
-Consequences to remember:
-- A site with plain HTML lists needs `"lists": { "mode": null }` and a `next_marker`, otherwise the app expects JSON.
-- A site whose stream comes from a page marker or a JSON endpoint needs `"movie_pattern": null` and `"episode_pattern": null`, otherwise the default patterns are used first (section 8.5).
-- A site with no search needs `"search": { "path": null }`.
-- A site with no episode markup needs `"series": { "episode_item": null, "episode_link": null }`.
-- Lists that must not appear (genres, sorting) are removed with `null` or an empty list.
+How it works: the app posts `form` to `movies_list` or `series_list` and gets JSON. The cards are in the text at `html_key`; there is another page when the text at `pager_key` contains `next_page`. On the page of a title it looks for one of `player_calls` and reads the video address from the JSON that follows, up to `player_end`. An episode is the same page with `?key=...` at the end.
 
-Profiles in `/switch/SwitchFlix/profiles/` (with `type` `hub` or `flix`, optional `hosts`: a list of host names) are laid over the defaults too: files without `hosts` first, then the files that name the host. The profile inside a server file is saved there as `hub-<host>.json`.
+**A profile as a file of its own.** A profile may also lie in `/switch/SwitchFlix/profiles/` as a `.json` file with `"type": "hub"` or `"flix"`. With `"hosts": ["portal2.example.com"]` it counts for these sites only, without `hosts` for all of its type. Files with `hosts` are applied last.
 
-### 8.1 `lists`: the list of titles
-| Key | Meaning |
-|---|---|
-| `mode` | `"json"`: the answer is JSON with the card HTML inside (`html_key`) and a flag for more pages (`more_key`). `"tmdb"`: the answer is TMDB-shaped JSON (`results`, `page`, `total_pages`). Absent or `null`: the answer is a plain HTML page. |
-| `movies`, `series` | Address of the list (path on the site, may already contain `?...`). Required. |
-| `page_param` | Query parameter for the page number, default `page` (pages start at 1). In `tmdb` mode the parameter is always `page`. |
-| `html_key` | `json` mode: key that holds the card HTML, default `html`. |
-| `more_key` | `json` mode: key that says there is a next page, default `has_more` (true, or any non-null value that is not `false`). |
-| `next_marker` | HTML mode: text that appears on the page when there is a next page; `{next}` is the next page number (for example `page={next}`). Without it, a page with at least one card is assumed to have a next page. |
-| `headers` | List of request headers, for example `["X-Requested-With: XMLHttpRequest", "Accept: application/json"]`. |
-| `genre_param` | Query parameter that carries the chosen genre (`category`, `with_genres`). |
-| `genres` | List of genre names (strings), or `{ "id": "28", "name": "Action" }` objects in `tmdb` mode. Shown in the Browse filter. The value sent is the name (the id in `tmdb` mode). |
-| `sort_param` | Query parameter for the sort. |
-| `sort` | Map from the app's sort names to the site's values. The app's names: `rating`, `az`, `view` (popular). |
-| `series_sort` | `tmdb` mode: a separate sort map for series. |
-| `movie_genres`, `series_genres` | `tmdb` mode: address of a genre list answering `{ "genres": [ { "id", "name" } ] }`. Without them `genres` is used. |
-| `image_base`, `backdrop_base`, `profile_base`, `still_base` | `tmdb` mode: prefixes for relative image paths (`poster_path`, `backdrop_path`, cast `profile_path`, episode `still_path`). Defaults: `https://image.tmdb.org/t/p/` plus `w342`, `w780`, `w185`, `w300`. Full `http(s)` image addresses are used as they are. |
+## 16. Limits and waiting times
 
-The list request is: site + `movies` or `series` + (`?` or `&`) + `page_param=N`, then `&genre_param=<genre>` and `&sort_param=<mapped sort>` when chosen. In `tmdb` mode a sort of `rating` on `sort_by` also adds `&vote_count.gte=100`.
+- The console allows **three secure connections at once** for the whole app. Sites with `https` are therefore a little slower, and many pictures take longer.
+- A server that cannot be reached is given up after about 4 seconds. Lists and pages may take 8 to 10 seconds, a video address by JSON 15 seconds. After two failures in a row the app leaves the server alone for a short time.
+- Pages and pictures are kept on the SD card. After changing a profile, press the minus button on a page to load it again, or clear the cache in the settings.
+- An `http://` address that sends the app on to `https://` works, but write the `https` form when you know it: it saves a step each time.
+- **The same title on several servers** is recognised by its name, its kind (movie or series) and its year, which may differ by one. Then the watch progress counts on all of them, and holding X on its page changes the server. A movie without a year is never matched by itself, so give the year whenever the site shows it. Episodes are matched by season and episode number.
+- Ratings, cast, missing posters and summaries are added by the app from public sources when title and year are clear. The site does not have to offer them.
 
-### 8.2 `cards`: one title in a list (HTML modes)
-| Key | Meaning |
-|---|---|
-| `item` | Marker that starts each card, usually the start of its class attribute, for example `class="movies-grid-item`. A card runs from the `<` before the marker to the next card. The character after the marker must be a space, a quote, `>` or `/` (so `class="card` does not match `class="card-wide"`). |
-| `link_parts` | List of text pieces; the first link (`href`) in the card that is on the same site and contains one of them is the title's address (its "path"). A card with no such link is skipped. |
-| `title_from` | Ordered rules; the first that gives text wins: `alt` (alt text of an `<img>`), `aria-label` or `title` (that attribute on an `<a>`), `text` (the text of an `<a>` that holds no image). Default list above. A card with no title is skipped. |
-| `poster_attrs` | Attributes of the card's first `<img>` tried in order for the poster (use `["data-src", "src"]` for lazy-loaded images). `data:` values are skipped. |
-| `thumb_replace` | List of `{ "from", "to" }` text swaps applied to poster addresses (the first that matches is used), for example `{ "from": "/w500/", "to": "/w342/" }` to ask a smaller size. Use `[]` for none. |
-| `year_after` | Marker; the first four-digit year (19xx or 20xx) within 200 characters after it is the year. |
-| `quality_after` | Marker; the text after it (past the next `>`, up to the next `<`) is the quality badge. |
-| `series_marker` | Text found in a title's path when it is a series. Without it, every card in the `series` list is a series and every card in `movies` is a movie. |
+## 17. Checklist
 
-### 8.3 `detail`: the title page
-HTML mode (the title's own page, fetched at site + path):
-| Key | Meaning |
-|---|---|
-| `title_from` | Ordered rules: `h1` (first heading), `og:title` (the `og:title` meta tag), `title` (the `<title>` tag). |
-| `overview_marker` | Marker; the text after it (past the next `>`, up to the next `<`) is the summary. |
-| `poster_from` | Ordered rules: `video_poster` (the `poster` attribute of the first `<video>`), `og:image`, `img_in:<marker>` (the first image after the marker, using `data-src` then `src`). Relative addresses are made absolute. |
-| `genres_marker` | Marker; the text after it is split at commas into up to four genres. |
+For every file:
+- [ ] The name ends in `.json`, not `.json.txt`, and the format check of chapter 3 shows no error.
+- [ ] `format` is `switchflix-server`, and `url` begins with the right word from chapter 10.
+- [ ] The login is in `user` and `passwd`, not in the address.
+- [ ] Test Lab says "Online ... video plays".
 
-`tmdb` mode (`"mode": "tmdb"`): the title's JSON is fetched at site + `movie_path` or `series_path`, with `{id}` replaced by the title's id (the last part of its path; titles are `/movie/<id>` and `/tv/<id>`). Read: `title` or `name`, `release_date` or `first_air_date` (year), `overview`, `tagline`, `vote_average`, `runtime` or `episode_run_time`, `poster_path`, `backdrop_path`, `genres` (objects with `name`, or strings), `credits.cast` (name, character, `profile_path`) and `credits.crew` (the `Director`), `images.backdrops`, `seasons`. For a series, `season_path` (with `{id}` and `{season}`) is fetched for each season number above 0 (at most 8) and its `episodes` are read (`episode_number`, `name`, `still_path`, `overview`). `headers` adds request headers.
+For a website, also:
+- [ ] The five checks of chapter 6 are passed.
+- [ ] Every marker was copied from the source and is found there with Ctrl+F.
+- [ ] Every value that the site does not have is `null` (chapter 13), first of all `lists.mode`, `movie_pattern`, `episode_pattern` and `search.path`.
+- [ ] Tried in the app: page 2 of a list, a movie, an episode of season 2, the search.
 
-### 8.4 `series`: episodes on a title page (HTML mode)
-| Key | Meaning |
-|---|---|
-| `episode_item` | Marker that starts each episode block. Required for episodes. |
-| `episode_link` | Text the episode's link must contain; that link's path is the episode's key. Required for episodes. |
-| `season_attr` | Marker whose following value (up to the next quote) contains the season number. Default season 1. |
-| `title_marker` | Marker; the text after it is the episode title (falls back to the image's alt text, then to the last part of the link). |
-
-### 8.5 `stream`: from a title or episode to a video address
-The result must be a direct video address (section 2). It may be `https://`; the app plays it through its relay. The app tries the following in this order and uses the first that applies:
-
-1. **JSON endpoint**: when `"mode": "json"`. `movie_url` (with `{id}`, the last part of the title's path) and `episode_url` (with `{id}`, `{season}`, `{episode}`) return JSON; an address starting with `/` is relative to the site. The first object in the `streams_key` array (default `streams`; an empty string means the answer itself is the array) that has a `url_key` (default `url`) gives the video address. Subtitles are read from `subtitles_key` (default `subtitles`) in that object or at the top: each has `subtitle_url_key` (default `url`), `subtitle_label_key` (default `label`) and `subtitle_lang_key` (default `lang`). `headers` adds request headers. An episode key is `season/episode` (for example `2/5`); a key without a slash is taken as the episode of season 1.
-2. **Fixed address pattern**: otherwise, for an episode when `episode_pattern` is set, or for a movie when `movie_pattern` is set. The pattern is a path on the site (`{key}` is the last part of the episode key, `{slug}` the last part of the title's path); the site address plus the pattern is used as the video address (the site answers with the video or redirects to it).
-3. **Address on the page**: otherwise the page of the title (or of the episode) is fetched, and for each marker in `page_markers` in order, the text after the marker up to the next quote is the video address (for example `data-stream-url="`); the first marker that is found wins.
-
-Because step 2 comes before step 3, a site that uses `page_markers` or a JSON endpoint must remove the default patterns with `null` (section 8.0).
-
-### 8.6 `search`
-| Key | Meaning |
-|---|---|
-| `path` | Search address with `{term}` (percent-encoded). Required for search to exist; `null` removes search. |
-| `mode` | `"json"` (default): JSON with a list of results. `"tmdb"`: TMDB-shaped `results`. `"html"`: a page of cards, read with the `cards` rules. |
-| `headers` | Request headers. |
-| `items_key` | `json` mode: key of the result list (empty: the answer is the list). |
-| `title_key`, `url_key`, `poster_key`, `year_key` | Keys inside each result (defaults `title`, `url`). `url_key` must give the title's path or address on the same site. |
-| `type_key`, `series_value` | The key that tells a series, and the value that means series. Without `type_key`, `cards.series_marker` is looked for in the path. |
-| `available_key` | Results whose value for this key is `false` are skipped. |
-
-### 8.7 Placeholders
-`{page}`, `{next}`, `{term}`, `{id}`, `{slug}`, `{key}`, `{season}`, `{episode}`. They are replaced in the places named above, and only there.
-
----
-
-## 9. Ovoo profile reference (flix profiles)
-
-Only needed to repair a built-in Ovoo site after it changes. Use `"type": "flix"` in the profile and give only changed values. Defaults:
-
-- `paths`: `movies_page` `/movies.html`, `series_page` `/tv-series.html`, `movies_list` `/filter_movies/{page}`, `series_list` `/filter_tvseries/{page}`, `watch` `/watch/{slug}`, `search` `/search?q={term}`.
-- `list`: `form` (the posted form: `action=fetch_data&minimum_rating={rating}&maximum_rating=10&sort={sort}&page={page}`), `form_genre` `&category={value}`, `form_country` `&country={value}`, `form_language` `&language={value}`, `headers`, `html_key` `movie_list`, `pager_key` `pagination_link`, `next_page` `data-ci-pagination-page="{next}"`, `sort` map.
-- `cards`: `item` `class="product mb-4`, `title` `product-title`, `quality` and `quality_end`, `slug_start` `/watch/`, `slug_end` `.html`, `series_suffix` `-tv.html`.
-- `watch`: `player_calls` (`OvooVideojs.mount(`, `OvooShaka.mount(`), `player_end` `);</script>`, `source`, `subtitles`, `subtitle_src`, `subtitle_label`, `subtitle_language`, `episode_param` `key`.
-- `detail`: `title` `og:title`, `description` `og:description`, `image` `og:image`, `genre_link` `/genre/`, `season` marker.
-- `filters`: `genre`, `country`, `language` markers.
-
-The full set is in `flix.example.json`. A site that differs more than this is not an Ovoo site: use `hub://` and a profile.
-
----
-
-## 10. What the app shows for a title
-
-Only the first two rows are required.
-
-| Item | Required | Notes |
-|---|---|---|
-| Title and a stable ID or page | Yes | The same address every time. |
-| Video address (section 2) | Yes | One per episode for a series. |
-| Poster | Recommended | Normal JPEG or PNG from about 300 px wide. Missing posters show a placeholder. |
-| Backdrop | Optional | Large banner on the title page. |
-| Year, quality (HD/4K), rating, genres, summary | Optional | Cards and the title page. |
-| Seasons and episodes | For series | Season number, episode number, episode title; episode stills are shown when given. |
-| Subtitles | Optional | Links to `.srt` / `.vtt` / `.ass`, or tracks in the playlist. The app can also search subtitle services itself. |
-| Search | Optional | A search address returning the same kind of cards. |
-| Paging | For long lists | A page number and a "next page" signal. |
-| Genre filter, sort | Optional | Shown in Browse. |
-
-The app adds its own extras from public movie-information sources (ratings, cast, stills) when it finds the title; these are never required from the source.
-
----
-
-## 11. Behaviour on the Switch
-
-- Secure connections: at most 3 at once (a console limit). Each secure request opens a fresh connection and the app retries a refused handshake twice, so HTTPS sources are a little slower than HTTP.
-- Timeouts: list pages wait about 8 to 10 seconds; a slow server shows an error with a retry.
-- Memory: posters are cached and shrunk; very large pictures cost memory.
-- Streams are not downloaded; they play as they arrive. Only posters and text caches are stored (clearable in Settings).
-- Settings, logs and caches are in `/switch/SwitchFlix/`; the log is `switchflix.log` (and `switchflix.prev.log` for the run before). After a server file is read, the log says why a file was skipped, if it was.
-
----
-
-## 12. Checklist before delivering a file
-
-Before writing, answer these about the source (sections 1 to 3):
-1. Is there a direct video address that plays in a normal media player with no web page around it?
-2. Are the lists and titles reachable without a human check or a web-only login?
-3. Are the lists plain pages or plain JSON, at fixed addresses?
-4. Does seeking work (a `206` answer to a range request)?
-5. For a series: is there an episode list with season and episode numbers?
-6. Is it one of the kinds in section 4?
-
-After writing, confirm:
-- The file is valid JSON, UTF-8, with `"format": "switchflix-server"` and a non-empty `url` with the right scheme (section 6.3).
-- `name` is short and readable.
-- Credentials are in `user` / `passwd`, not in the address (except FTP).
-- Every marker in the profile was copied from the real page source, and each appears in a real answer (search the saved page for it).
-- Every built-in default that does not fit the site was replaced or set to `null` (section 8.0): list mode, headers, genres, sort, quality marker, stream patterns, series markers, search.
-- For each profile request the app would make (list page 1 and 2, a card's title page, a movie stream, an episode stream, search), the address and headers were replayed by hand and the answer parsed as the profile says.
-- The final video address answers a range request with `206` and plays.
-- The file name ends in `.json` and goes in `/switch/SwitchFlix/servers/`.
-
----
-
-## 13. Common reasons a source fails
-
-| Symptom | Usual cause |
-|---|---|
-| Nothing found by the checks | The site builds its pages with scripts, or is not one of the kinds in section 4. |
-| Page loads in a browser but a plain client sees nothing | A bot check, or the data is created by scripts. |
-| Titles show, play fails | The video is inside an embedded player, or the address needs a web session, or it expires; or a default stream pattern is still active (section 8.5). |
-| Plays but cannot seek | The server does not answer range requests. |
-| Black screen, stutter or no sound | A codec the console cannot decode smoothly, or a broken playlist. |
-| Works for a minute, then stops | Short-lived video addresses. |
-| Posters missing | Posters protected by a referer or cookie check, or `poster_attrs` does not name the attribute that holds the address (lazy images use `data-src`). |
-| Cards found but titles empty | `title_from` rules do not match the card; try `aria-label`, `title` or `text`. |
-| "Unexpected response from server" | The list is HTML but `mode` is still `json` (or the other way round). |
-| Only the first page loads | `next_marker` (HTML mode) or `more_key` (JSON mode) does not match the site's signal. |
-| Series show no episodes | `series` rules do not match, or the `tmdb` detail lacks `season_path`. |
-| Very slow lists on HTTPS | Many posters at once; the console allows 3 secure connections. |
-
----
-
-When a source fails the checks in section 12, do not write a file that cannot work. Report instead:
-- which check failed (for example: "every request returns a bot-check page", "the video is only available inside an embedded web player", "the pages are built by scripts and no plain list exists");
-- what would make it work (an address for the media API, a direct media address, an exception for the app from the site's owner);
-- a note that SwitchFlix works with sources that offer their own library through one of the kinds in section 4.
+If you ask somebody to make the file for you, send this guide and: the address of the site, the source (Ctrl+U) of a list page, of a movie, of a series and of an episode, and the address of one video. Never send your password.

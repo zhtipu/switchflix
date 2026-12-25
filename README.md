@@ -37,6 +37,15 @@
 - ![Subtitles](https://img.shields.io/badge/Subtitles-Online%20%26%20Local-10B981?style=flat-square) Embedded, sidecar, server, and automatic online subtitle downloads (**SubDL** &amp; **OpenSubtitles**) with local caching.
 - ![Switch](https://img.shields.io/badge/Switch-Optimized-F59E0B?style=flat-square) Hardware decoding, stereo audio default, 30/60 FPS cap, idle power-saver mode, scheduled cover-art cache cleanup, and in-app updates from the **About** tab.
 
+### New in v1.8.1
+
+- ![Servers](https://img.shields.io/badge/Servers-Switch%20Source-E50914?style=flat-square) The same movie or series on several servers: hold **X** on its page to change the server. Your choice is remembered, and your watch progress counts on all of them.
+- ![Files](https://img.shields.io/badge/Files-Cards%20%26%20Posters-0EA5E9?style=flat-square) File servers and folders as cards with a path bar, and movie posters for file servers with movies.
+- ![Manager](https://img.shields.io/badge/File%20Manager-Editor%20%26%20Progress-10B981?style=flat-square) Text viewer and editor for local files, and a progress window with Pause and Cancel for copy, move and delete.
+- ![Control](https://img.shields.io/badge/Control-Your%20Home-7C3AED?style=flat-square) Remove a title from **Continue Watching** or reset its progress, and turn a server off without deleting it.
+
+> These features are not in the v1.4.6 download yet.
+
 ---
 <img width="1280" height="720" alt="image" src="https://github.com/user-attachments/assets/c1b8497f-a0dd-4906-963b-adc513032bbb" />
 <img width="1280" height="720" alt="image" src="https://github.com/user-attachments/assets/9cf5da72-3eb8-48c1-b38f-56bd078fe2bf" />
@@ -85,7 +94,7 @@ Go to **Settings → Sources → Add a source** and enter your server details:
 | **WebDAV** | `webdav://` · `webdavs://` | Supports Basic Auth |
 | **FTP / SFTP** | `ftp://` · `sftp://` | Credentials handled automatically |
 
-Select any saved server in **Settings → Sources** to edit or remove it.
+Select any saved server in **Settings → Sources** to edit it, turn it off or remove it. A server that is off keeps its settings and watch history, and everything is back when you turn it on again.
 
 ---
 
@@ -97,6 +106,8 @@ Select any saved server in **Settings → Sources** to edit or remove it.
 | Button | Action |
 | --- | --- |
 | **A** | Select / Open title |
+| **Hold A** | On a Continue Watching card or the Resume button: remove it from the row or reset its progress (touch: hold a finger on it) |
+| **Hold X** | On a movie or series page: choose another server for this title (touch: press "Change server" in the corner) |
 | **B** | Go back / Focus sidebar rail |
 | **D-Pad / Left Stick** | Navigate rows, cards, and menus |
 | **+** | Open Search from anywhere |
@@ -143,14 +154,19 @@ Select any saved server in **Settings → Sources** to edit or remove it.
 </details>
 
 <details>
-<summary><strong>Local Storage (SD Card &amp; USB)</strong></summary>
+<summary><strong>File Servers &amp; Local Storage</strong></summary>
 
 | Button | Action |
 | --- | --- |
-| **A** | Open folder / Play file |
+| **A** | Open folder / Play file / Read or edit a text file |
 | **B** | Up one folder / Back |
-| **X** | File actions (Rename, Copy, Move, Delete, Paste) |
+| **X** | File actions (Rename, Copy, Move, Delete, Paste, New text file, Show progress) |
+| **-** | Switch between folder cards (or movie posters on a file server) and list |
 | **+** | Search current directory |
+
+**In a text file (local storage only):** **A** edits the selected line, **X** new, duplicate or delete line and find, **Y** undoes, **+** saves, **L / R** turn the page, **B** goes back and asks when something is not saved.
+
+**Copy, move and delete** show their progress with Pause, Cancel and Hide. Hidden, the work goes on; more jobs wait in a queue.
 
 </details>
 
