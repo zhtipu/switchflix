@@ -5,7 +5,7 @@
 
   <p>
     <img src="https://img.shields.io/badge/Platform-Nintendo%20Switch-E50914?style=flat-square&logo=nintendoswitch&logoColor=white" alt="Nintendo Switch">
-    <img src="https://img.shields.io/badge/Version-v1.4.6-18181B?style=flat-square" alt="Version">
+    <img src="https://img.shields.io/badge/Version-v1.8.1-18181B?style=flat-square" alt="Version">
     <img src="https://img.shields.io/badge/License-Apache--2.0-2563EB?style=flat-square" alt="License">
     <a href="https://github.com/zhtipu/switchflix/releases/latest"><img src="https://img.shields.io/badge/Release-Download-10B981?style=flat-square" alt="Latest Release"></a>
     <a href="https://github.com/zhtipu/switchflix/issues"><img src="https://img.shields.io/badge/Issues-Report%20Bug-F59E0B?style=flat-square" alt="Issues"></a>
@@ -43,8 +43,6 @@
 - ![Files](https://img.shields.io/badge/Files-Cards%20%26%20Posters-0EA5E9?style=flat-square) File servers and folders as cards with a path bar, and movie posters for file servers with movies.
 - ![Manager](https://img.shields.io/badge/File%20Manager-Editor%20%26%20Progress-10B981?style=flat-square) Text viewer and editor for local files, and a progress window with Pause and Cancel for copy, move and delete.
 - ![Control](https://img.shields.io/badge/Control-Your%20Home-7C3AED?style=flat-square) Remove a title from **Continue Watching** or reset its progress, and turn a server off without deleting it.
-
-> These features are not in the v1.4.6 download yet.
 
 ---
 <img width="1280" height="720" alt="image" src="https://github.com/user-attachments/assets/c1b8497f-a0dd-4906-963b-adc513032bbb" />
