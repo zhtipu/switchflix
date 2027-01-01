@@ -43,6 +43,7 @@
 - ![P2P](https://img.shields.io/badge/P2P-Built--In%20BitTorrent-7C3AED?style=flat-square) Native **RAM-only sequential BitTorrent streaming** built directly into SwitchFlix (no Debrid required, zero SD card wear, fast byte-range seeking, seeder counts at the start of every stream title, and live peer/speed stats in the player HUD).
 - ![Streaming](https://img.shields.io/badge/Player-HLS%20Quality%20%26%20Failover-10B981?style=flat-square) In-player HLS quality selector, automatic step-down on slow servers, automatic failover across backup links, and upgraded **Test Lab** diagnostics.
 - ![Setup](https://img.shields.io/badge/UI-Full--Screen%20Source%20Setup-0EA5E9?style=flat-square) Redesigned full-screen **Add / Edit Source** screen with live setup guides, icons, capability badges, and smooth transitions.
+- ![Server Files](https://img.shields.io/badge/Server%20Files-Presets%20%26%20Portals-F59E0B?style=flat-square) Expanded `.json` server file support for Movie Hubs, Flix portals, Emby / Jellyfin, WebDAV, FTP / SFTP, and HTTP file indexes. Download ready-to-use server file presets at [switchflix-nx.blogspot.com/p/server-files.html](https://switchflix-nx.blogspot.com/p/server-files.html).
 
 ---
 <img width="1280" height="720" alt="image" src="https://github.com/user-attachments/assets/c1b8497f-a0dd-4906-963b-adc513032bbb" />
@@ -77,6 +78,8 @@ Drop any SwitchFlix server file (`.json`) into:
 ```text
 /switch/SwitchFlix/servers/
 ```
+
+Ready-to-use server file presets are available at [SwitchFlix Server Files](https://switchflix-nx.blogspot.com/p/server-files.html).
 
 Launch SwitchFlix (or open **Settings → Sources → Load servers from SD card**). Servers and any embedded site profiles are imported automatically and added to the sidebar. Imported files are renamed to `.json.done`.
 
