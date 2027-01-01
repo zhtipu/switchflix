@@ -5,7 +5,7 @@
 
   <p>
     <img src="https://img.shields.io/badge/Platform-Nintendo%20Switch-E50914?style=flat-square&logo=nintendoswitch&logoColor=white" alt="Nintendo Switch">
-    <img src="https://img.shields.io/badge/Version-v1.8.1-18181B?style=flat-square" alt="Version">
+    <img src="https://img.shields.io/badge/Version-v1.8.32-18181B?style=flat-square" alt="Version">
     <img src="https://img.shields.io/badge/License-Apache--2.0-2563EB?style=flat-square" alt="License">
     <a href="https://github.com/zhtipu/switchflix/releases/latest"><img src="https://img.shields.io/badge/Release-Download-10B981?style=flat-square" alt="Latest Release"></a>
     <a href="https://github.com/zhtipu/switchflix/issues"><img src="https://img.shields.io/badge/Issues-Report%20Bug-F59E0B?style=flat-square" alt="Issues"></a>
@@ -32,17 +32,17 @@
 - ![UI](https://img.shields.io/badge/Interface-Dark%20TV%20UI-E50914?style=flat-square) Collapsible navigation rail, full-bleed hero showcase, focus-zoom poster cards, smooth animations, and custom UI sound effects.
 - ![Home](https://img.shields.io/badge/Catalog-Home%20%26%20My%20List-7C3AED?style=flat-square) Unified Home across all connected servers, persistent **Continue Watching** with progress bars, and personal **My List** bookmarking.
 - ![Details](https://img.shields.io/badge/Metadata-Cast%20%26%20Episodes-2563EB?style=flat-square) Rich title screens with backdrops, ratings, runtime, genres, cast portraits, scene stills, inline season chips, and episode thumbnails.
-- ![Sources](https://img.shields.io/badge/Sources-Multi--Protocol-0EA5E9?style=flat-square) Supports **Emby**, **Movie Hubs &amp; Flix portals** (profile-driven), **HTTP/HTTPS directory indexes** (h5ai, Apache, nginx), **WebDAV**, **FTP/SFTP**, and **Local/USB Storage** with file management.
+- ![Sources](https://img.shields.io/badge/Sources-Multi--Protocol-0EA5E9?style=flat-square) Supports **Emby / Jellyfin**, **Stremio Addons** (`manifest.json`: catalogs, metadata, HTTP/HLS/Debrid &amp; built-in RAM-only P2P BitTorrent streams with stream picker &amp; `bingeGroup`, and subtitle addons), **Movie Hubs &amp; Flix portals** (profile-driven), **HTTP/HTTPS directory indexes** (h5ai, Apache, nginx), **WebDAV**, **FTP/SFTP**, and **Local/USB Storage** with file management.
 - ![Music](https://img.shields.io/badge/Music-Background%20Play-EC4899?style=flat-square) Built-in music player with cover art, playlists, background playback while browsing, and a floating mini-player pill.
 - ![Subtitles](https://img.shields.io/badge/Subtitles-Online%20%26%20Local-10B981?style=flat-square) Embedded, sidecar, server, and automatic online subtitle downloads (**SubDL** &amp; **OpenSubtitles**) with local caching.
 - ![Switch](https://img.shields.io/badge/Switch-Optimized-F59E0B?style=flat-square) Hardware decoding, stereo audio default, 30/60 FPS cap, idle power-saver mode, scheduled cover-art cache cleanup, and in-app updates from the **About** tab.
 
-### New in v1.8.1
+### New in v1.8.32
 
-- ![Servers](https://img.shields.io/badge/Servers-Switch%20Source-E50914?style=flat-square) The same movie or series on several servers: hold **X** on its page to change the server. Your choice is remembered, and your watch progress counts on all of them.
-- ![Files](https://img.shields.io/badge/Files-Cards%20%26%20Posters-0EA5E9?style=flat-square) File servers and folders as cards with a path bar, and movie posters for file servers with movies.
-- ![Manager](https://img.shields.io/badge/File%20Manager-Editor%20%26%20Progress-10B981?style=flat-square) Text viewer and editor for local files, and a progress window with Pause and Cancel for copy, move and delete.
-- ![Control](https://img.shields.io/badge/Control-Your%20Home-7C3AED?style=flat-square) Remove a title from **Continue Watching** or reset its progress, and turn a server off without deleting it.
+- ![Stremio](https://img.shields.io/badge/Stremio-Full%20Addons-E50914?style=flat-square) Full **Stremio Addon Protocol** support (`manifest.json` / `stremio://`): catalogs, metadata, subtitle addons (such as OpenSubtitles v3), parallel stream resolution across enabled addons, stream picker with per-series `bingeGroup` episode matching, and automatic Cinemeta fallback for stream-only addons.
+- ![P2P](https://img.shields.io/badge/P2P-Built--In%20BitTorrent-7C3AED?style=flat-square) Native **RAM-only sequential BitTorrent streaming** built directly into SwitchFlix (no Debrid required, zero SD card wear, fast byte-range seeking, seeder counts at the start of every stream title, and live peer/speed stats in the player HUD).
+- ![Streaming](https://img.shields.io/badge/Player-HLS%20Quality%20%26%20Failover-10B981?style=flat-square) In-player HLS quality selector, automatic step-down on slow servers, automatic failover across backup links, and upgraded **Test Lab** diagnostics.
+- ![Setup](https://img.shields.io/badge/UI-Full--Screen%20Source%20Setup-0EA5E9?style=flat-square) Redesigned full-screen **Add / Edit Source** screen with live setup guides, icons, capability badges, and smooth transitions.
 
 ---
 <img width="1280" height="720" alt="image" src="https://github.com/user-attachments/assets/c1b8497f-a0dd-4906-963b-adc513032bbb" />
@@ -85,7 +85,8 @@ Go to **Settings → Sources → Add a source** and enter your server details:
 
 | Source Type | URL Scheme | Notes |
 | --- | --- | --- |
-| **Emby** | `emby://host:8096/` · `embys://host:443/` | Username &amp; password optional depending on server |
+| **Emby / Jellyfin** | `emby://host:8096/` · `embys://host:443/` | Username &amp; password optional depending on server |
+| **Stremio Addon** | `https://.../manifest.json` · `stremio://...` | Catalog, Meta, HTTP/HLS/Debrid &amp; native RAM-only P2P BitTorrent streams, and Subtitle addons |
 | **Movie Hub** | `hub://host/` · `hubs://host/` | Uses built-in or `/switch/SwitchFlix/profiles/` JSON profiles |
 | **Flix Site** | `flix://host:80/` | Movies &amp; TV series portals |
 | **File Index** | `http://host/path/` · `https://host/path/` | Apache, nginx, h5ai folder listings |

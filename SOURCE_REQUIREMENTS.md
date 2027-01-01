@@ -57,6 +57,7 @@ Open the address in the browser of your computer and go down this list. Take the
 | A sign-in page or library of **Emby** | Emby | [Template A](#template-a-emby) |
 | A plain list of folders and files, often titled "Index of /" | File server | [Template B](#template-b-file-server) |
 | You were told it is **WebDAV** (a NAS, a cloud drive) | WebDAV | [Template C](#template-c-webdav) |
+| A **Stremio addon** (`manifest.json` or `stremio://` link) | Stremio | [Template D](#template-d-stremio-addon) |
 | A website with posters of movies and series | Website | [Part 2](#part-2-a-website-with-movies) |
 | The files are on the SD card or a USB drive | none | No server file needed: open **Local Storage** in the app |
 | A streaming service with its own app and protected videos | none | Cannot work, see [chapter 6](#6-can-this-website-work-at-all) |
@@ -113,6 +114,20 @@ Copy the text of one template into an empty file. Change only what stands betwee
 ```
 - `http://` becomes `webdav://`, `https://` becomes `webdavs://`, with an s.
 
+### Template D: Stremio Addon
+<!-- example:stremio -->
+```json
+{
+  "format": "switchflix-stremio",
+  "name": "My Stremio Addon",
+  "url": "https://example.com/manifest.json"
+}
+```
+- Paste the full `https://.../manifest.json` or `stremio://...` URL as-is. Configured addon URLs (including Debrid keys or filter segments before `/manifest.json`) are preserved verbatim.
+- Supports **Catalog**, **Metadata**, **HTTP/HLS/Debrid Stream**, **P2P BitTorrent (`infoHash`)**, and **Subtitle** addons. Stream-only addons automatically use Cinemeta for browsing, and subtitle-only addons (such as OpenSubtitles v3) feed subtitles into the player without adding a sidebar tab.
+- P2P BitTorrent streams (prefixed `[P2P · N seeds]` in the stream picker) stream natively in RAM via SwitchFlix's built-in sequential BitTorrent engine (56 MiB Switch / 128 MiB PC cache, zero SD card writes, 14 parallel public trackers, byte-range seeking); direct HTTP/Debrid streams are still ranked higher when configured.
+- You can also add Stremio addons directly inside the app via the full-screen **Settings -> Sources -> Add a source -> Stremio Addon (manifest.json)** screen.
+
 ### The rules of the format
 - Every name and every text stands in straight quotes: `"like this"`, not `“like this”`.
 - A comma after every line except the last one before a `}`.
@@ -142,7 +157,8 @@ What Test Lab says:
 | Online ... video plays | Everything works. |
 | Online, without "video plays" | It answers and lists files, but no video was found in the first folders. Open it and look. |
 | Answers, but lists nothing | Reached, but no titles. File server: wrong folder in the address. Website: the profile does not fit. |
-| Opens, but video failed: ... | The titles are read, the videos are not. The reason follows. |
+| Server OK, none of 4 test titles has a video link | The titles are read. Four of them, from all over the first page, were opened and the server gave no video for any. Others may still play. |
+| Server OK, test video: ... | The titles are read and lead to a video, but the video did not come. The reason follows. "Its video host does not answer" means the place where the video lies, not the server itself. |
 | Offline: address not found | A typing mistake in the address, or no internet. |
 | Offline: no connection | The server is off, or the port is wrong. |
 | Offline: no answer in time | Too slow, off, or behind a firewall. |
@@ -482,6 +498,7 @@ UTF-8 text, name ending in `.json` (small letters), in `/switch/SwitchFlix/serve
 | `name` | no | The name in the app; without it, the address is shown. The word " Flix" at the end is not shown in the sidebar. |
 | `user`, `passwd` | no | Login for Emby, file servers and WebDAV. Not used for `hub`, `hubs` and `flix`. |
 | `user_agent` | no | The name the app gives itself to this server, for servers that accept only certain programs. |
+| `profile_id` | no | Optional lowercase identifier (`^[a-z0-9][a-z0-9_-]{0,63}$`). Keeps the profile isolated in `/switch/SwitchFlix/profiles/by-id/<profile_id>.json`, allowing two servers to share the same catalog host without overwriting each other. |
 | `profile` | for `hub`, `hubs` | How to read the site, chapters 13 and 14. |
 
 Address forms:
@@ -497,12 +514,15 @@ Address forms:
 
 Except for FTP, never put a login into the address.
 
-**A server that is there already** (same address and same user):
-- the file has the same `name`: its `profile` replaces the one before; everything else stays;
-- the file has another `name`: nothing is changed, and the app says so.
-With another `user`, it counts as another server and is added next to the first one.
+**A server that is there already**:
+- With `profile_id`: the identifier is unique across the app. Reimporting the same `profile_id` with the same address and user updates that server and its isolated profile. Reusing a `profile_id` with a different address or user is rejected. An identified server coexists with an unidentified server on the same host.
+- Without `profile_id` (same address and same user): if the file has the same `name`, its profile and settings update; if it has another `name`, it is rejected and the existing profile is never overwritten.
+- The password of a server that is already there is never changed by a file, and its User-Agent only when the file has one. An address counts as the same when only capital letters, the usual port or the last `/` differ.
+- Files are validated before writing and staged atomically with rollback on failure. Only successfully persisted files are renamed to `.json.done`; rejected or failed files remain as `.json` for inspection or retry.
 
-**The profile is kept by host name**, in `/switch/SwitchFlix/profiles/hub-<host>.json`. Two websites on the same host with different ports share one profile.
+**Where profiles are kept**:
+- Without `profile_id`: in `/switch/SwitchFlix/profiles/hub-<host>.json`. Two unidentified websites on the same host share one profile.
+- With `profile_id`: in `/switch/SwitchFlix/profiles/by-id/<profile_id>.json`. Legacy host files are never merged into an isolated profile.
 
 ## 11. What each kind of server must offer
 
@@ -581,7 +601,8 @@ The app writes them in full to `/switch/SwitchFlix/profiles/hub.example.json` at
 | Key | Meaning |
 |---|---|
 | `mode` | `null`: a normal page. `"json"`: JSON with HTML inside. `"tmdb"`: JSON in the shape of a movie database. |
-| `movies`, `series` | Address of each list on the site, may contain `?`. |
+| `movies`, `series` | Address of each list on the site, may contain `?`. Set `series` to `null` to hide TV Series rows and filters for a movie-only source. |
+| `items_key` | `tmdb`: optional JSON array key for list items when the response does not use `results` (for example `"films"`). |
 | `page_param` | Name of the page number, `page` if missing. The first page is 1. In `tmdb` mode always `page`. |
 | `next_marker` | Normal page: text that is there when another page follows, with `{next}` for its number. Without it, another page is expected as long as there are cards. |
 | `html_key`, `more_key` | `json`: the key with the HTML, and the key that says that more follows (anything except `false` and `null` means yes). |
@@ -601,7 +622,9 @@ The address that is asked for: site + list + `page_param=1` + genre + sorting, f
 | `link_parts` | A link that contains one of these belongs to the title. A card without one is left out. |
 | `title_from` | Tried in order: `alt` (of a picture), `aria-label` or `title` (of a link), `text` (of a link without a picture). A card without a name is left out. |
 | `poster_attrs` | Where the address of the first picture is, tried in order: `data-src`, `src` ... |
-| `thumb_replace` | Changes picture addresses, for example to a smaller size: `[ { "from": "/large/", "to": "/small/" } ]`. The first that fits is used. |
+| `poster_key` | `tmdb`: optional JSON string field checked before `poster_path`, `poster`, and `image` (for example `"still"`). |
+| `poster_template` | `tmdb`: optional fallback URL template with `{id}` used when no poster field is present. Optional `poster_id_type` (`imdb`, `tmdb`, or `opaque`). |
+| `thumb_replace` | Changes picture addresses, for example to a smaller size: `[ { "from": "/large/", "to": "/small/" } ]`. The first that fits is used. Applied in HTML lists, `tmdb` lists, and search. |
 | `year_after` | Marker; the first year within the next 200 letters. |
 | `quality_after` | Marker; the text after it. |
 | `series_marker` | Text in the link of a series. **Needed for episodes.** |
@@ -618,6 +641,8 @@ Normal page:
 
 `og:title` and `og:image` are found only when written `property="og:image" content="`, in this order.
 
+With `"mode": "card"`: builds the movie detail page directly from the selected card (and the in-memory card cache) without making an extra detail API request. Useful when a catalog's browse/search results already provide the title, year, poster, and ID for a direct stream.
+
 With `"mode": "tmdb"`: `movie_path` and `series_path` with `{id}`, `season_path` with `{id}` and `{season}`, and `headers`. Read from the answer, all optional except the name: `title` or `name`, `overview`, `tagline`, `release_date` or `first_air_date`, `year`, `vote_average` or `rating`, `runtime` (minutes), `episode_run_time`, `poster_path` or `poster`, `backdrop_path` or `backdrop`, `genres`, `credits` (`cast`, `crew`) or `cast`, `images.backdrops`, `seasons` with `season_number`. Each season (at most 8) is asked for on its own; its `episodes` have `episode_number` or `number`, `name` or `title`, `overview`, and `still_path`, `still` or `image`.
 
 ### `series` (episodes on a normal page)
@@ -631,11 +656,18 @@ With `"mode": "tmdb"`: `movie_path` and `series_path` with `{id}`, `season_path`
 ### `stream`: the video address
 The first of these that is set up is used:
 
-1. **`"mode": "json"`**: `movie_url` with `{id}` and `episode_url` with `{id}`, `{season}`, `{episode}` are asked for. In the answer, `streams_key` (`streams`) names the list, or is `""` when the answer itself is the list, and `url_key` (`url`) the address. Subtitles: `subtitles_key` (`subtitles`), in it `subtitle_url_key` (`url`), `subtitle_label_key` (`label`), `subtitle_lang_key` (`lang`). `headers` as above. For episodes this works only together with `detail` in `tmdb` mode, because only that knows the number of an episode.
-2. **`movie_pattern`** with `{slug}` and **`episode_pattern`** with `{key}`: the address is built from the last part of the link. The site may forward it to the real address.
-3. **`page_markers`**: the page of the title or episode is read, and the value after the first marker that is found is the address.
+1. **`"mode": "direct"`**: expands `movie_url` (with `{id}`) or `episode_url` (with `{id}`, `{season}`, `{episode}`) directly into a playable HLS or MP4 URL without a JSON resolver call. Templates may be absolute `http://` or `https://` URLs or start with a single `/` (relative to the catalog origin). Optional `id_type` validates `{id}` as `"imdb"` (`^tt[0-9]+$`), `"tmdb"` (positive digits), or `"opaque"` (default, single path component percent-encoded once). Rejects missing templates, invalid IDs, unknown placeholders, credentials, and placeholders in the scheme or host. Never falls back to `movie_url` for a missing episode template.
+2. **`"mode": "json"`** or **`"mode": "stremio"`**: `movie_url` with `{id}` and `episode_url` with `{id}`, `{season}`, `{episode}` are asked for. In `"stremio"` mode they default to `/stream/movie/{id}.json` and `/stream/series/{id}:{season}:{episode}.json`. In the answer, `streams_key` (`streams`) names the list, or is `""` when the answer itself is the list (or a single object), and `url_key` (`url`) the address. Non-HTTP items (such as `infoHash` torrents or `magnet:` links) are skipped automatically. Optional `prefer_hls` (`true`/`false`) and `url_contains` prefer matching HTTP stream URLs. If the chosen stream carries Stremio `behaviorHints.proxyHeaders.request` (`Referer`, `Origin`, `User-Agent`), those validated headers are forwarded through the relay scoped to the stream host. Subtitles: `subtitles_key` (`subtitles`), in it `subtitle_url_key` (`url`), `subtitle_label_key` (`label`), `subtitle_lang_key` (`lang`). `headers` as above. For episodes this works only together with `detail` in `tmdb` mode, because only that knows the number of an episode.
+3. **`"mode": "json_select"`**: two-step JSON resolver (`GET` candidate list -> `POST` select -> optional poll -> play). Fetches `movie_url`/`episode_url`, reads candidate array at `streams_key` (default `items`), picks the first item where `prefer_key` is truthy (or the first item), substitutes `{id}`, `{season}`, `{episode}`, and `{item.<field>}` into `select_url` and `select_body` (JSON object or string), posts to `select_url` with `select_headers`, optionally polls `poll_url` (with `{resp.<field>}`) up to `poll_attempts` (max 10) while `state_key` != `ready_value`, and reads the playable URL from `url_key` (default `url`).
+4. **`"mode": "chain"`**: multi-step HTML resolver (`watch page -> token -> AJAX -> embed page -> stream URL`). Fetches the title or episode page, extracts a token with `token_marker`, optionally calls `ajax_url` (`ajax_method` `POST`/`GET`, `ajax_body` / optional `ajax_episode_body` with `{token}`, `{slug}`, `{key}`, `ajax_headers`), picks the first embed link from `embed_url_key` (default `link`, preferring entries matching `embed_prefer` on `embed_name_key` or URL), fetches the embed page, and extracts the first playable URL matching `embed_markers` or `embed_url_suffix` (default `.m3u8`). Setting `embed_referer_from` to `"embed"` forwards the embed origin as `Referer`/`Origin` through the relay scoped to the stream host.
+5. **`movie_pattern`** with `{slug}` and **`episode_pattern`** with `{key}`: the address is built from the last part of the link. The site may forward it to the real address.
+6. **`page_markers`**: the page of the title or episode is read, and the value after the first marker that is found is the address.
 
-To use 3, set `movie_pattern` and `episode_pattern` to `null`.
+Optional playback relay headers (used by all modes):
+- **`playback_headers`**: JSON object of headers sent only on media requests through the on-device relay. Only `Referer`, `Origin`, and `User-Agent` are allowed; control characters, `Cookie`, `Host`, and `Authorization` are rejected.
+- **`header_hosts`**: list of hostnames allowed to receive `playback_headers` (checked on every hop, including redirects). If omitted, custom headers are sent only to the initial stream host.
+
+To use 6, set `movie_pattern` and `episode_pattern` to `null`.
 
 ### `search`
 | Key | Meaning |
