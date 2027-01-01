@@ -81,6 +81,9 @@ Drop any SwitchFlix server file (`.json`) into:
 
 Ready-to-use server file presets are available at [SwitchFlix Server Files](https://switchflix-nx.blogspot.com/p/server-files.html).
 
+> [!IMPORTANT]
+> **Server files are no longer distributed on GitHub.** Please download all server files and presets from [switchflix-nx.blogspot.com/p/server-files.html](https://switchflix-nx.blogspot.com/p/server-files.html).
+
 Launch SwitchFlix (or open **Settings → Sources → Load servers from SD card**). Servers and any embedded site profiles are imported automatically and added to the sidebar. Imported files are renamed to `.json.done`.
 
 ### Manual Configuration
